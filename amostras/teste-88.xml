@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe00000000000000000000000000000000000000000088">
+      <ide>
+        <nNF>88</nNF>
+        <serie>1</serie>
+        <mod>55</mod>
+        <tpAmb>2</tpAmb>
+        <dhEmi>2026-01-01T12:00:00-03:00</dhEmi>
+      </ide>
+      <dest>
+        <xNome>MUNICIPIO FICTICIO</xNome>
+        <CNPJ>00000000000088</CNPJ>
+        <enderDest>
+          <xLgr>Rua Fiscal</xLgr>
+        </enderDest>
+      </dest>
+      <det nItem="1">
+        <prod>
+          <cProd>0000000000001</cProd>
+          <xProd>Item teste 1</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>1.0000</qCom>
+          <vUnCom>1998.9500</vUnCom>
+          <vProd>1998.95</vProd>
+        </prod>
+      </det>
+      <total>
+        <ICMSTot>
+          <vNF>1998.95</vNF>
+        </ICMSTot>
+      </total>
+      <infAdic>
+        <infCpl>PCRJ/E/CRE (0000088) Escola Teste 88. Rua Escolar, 88 DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL. NAO GERA DIREITO A CREDITO FISCAL DE ICMS, ISS E IPI.</infCpl>
+      </infAdic>
+    </infNFe>
+  </NFe>
+</nfeProc>

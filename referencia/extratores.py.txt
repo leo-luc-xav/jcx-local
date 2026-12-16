@@ -1,0 +1,77 @@
+# Trechos históricos de app.py para leitura. Não executar como solução.
+import re
+from datetime import datetime
+def safe_float(valor):
+    """Converte valores vazios ou inválidos da tabela para 0.0 de forma segura"""
+    if valor is None or str(valor).strip() == "":
+        return 0.0
+    try:
+        return float(valor)
+    except ValueError:
+        return 0.0
+
+def extrair_dados_servico(data):
+    info = data['NFSe']['infNFSe']
+    descricao_original = info['DPS']['infDPS']['serv']['cServ']['xDescServ']
+    desc_partes = re.split(r"PCRJ/E/CRE \(\d{7}\)", descricao_original)
+
+    data_emissao_str = info['DPS']['infDPS']['dhEmi'].split('T')[0]
+    
+    informacoes = {
+        'numero': info.get('nNFSe', '000'),
+        'data': datetime.strptime(data_emissao_str, "%Y-%m-%d").date(),
+        'valor': info['valores'].get('vBC', '0'),
+        'descricao': '',
+        'nome': '',
+        'endereco': ''
+    }
+
+    if len(desc_partes) > 1:
+        informacoes['descricao'] = desc_partes[0].strip()
+        resto = desc_partes[1].strip()
+        resto_dividido = resto.split('.', 1)
+        informacoes['nome'] = resto_dividido[0].strip()
+        if len(resto_dividido) > 1:
+            informacoes['endereco'] = resto_dividido[1].strip()
+            
+    return informacoes
+
+def extrair_dados_venda(data):
+    info = data['nfeProc']['NFe']['infNFe']
+    
+    texto_complementar = info.get('infAdic', {}).get('infCpl', '')
+    texto_limpo = re.sub(r"PCRJ/E/CRE \([\d.]+\)", "", texto_complementar)
+    texto_limpo = texto_limpo.replace('DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL. NAO GERA DIREITO A CREDITO FISCAL DE ICMS, ISS E IPI', "")
+    
+    partes_escola = texto_limpo.split('.', 1)
+    nome = partes_escola[0].strip() if partes_escola else 'Escola Não Identificada'
+    endereco = partes_escola[1].strip() if len(partes_escola) > 1 else ''
+
+    detalhes = info.get('det', [])
+    if isinstance(detalhes, dict):
+        detalhes = [detalhes] 
+
+    lista_produtos = []
+    for det in detalhes:
+        produto_xml = det.get('prod', {})
+        codigo = produto_xml.get('cProd', '0000')
+        
+        lista_produtos.append({
+            'codigo': codigo[-4:] if len(codigo) >= 4 else codigo,
+            'descricao': produto_xml.get('xProd', 'Produto sem nome'),
+            'quantidade': safe_float(produto_xml.get('qCom', 0)),
+            'valor_unitario': safe_float(produto_xml.get('vUnCom', 0)),
+            'valor_total': safe_float(produto_xml.get('vProd', 0))
+        })
+
+    data_emissao_str = info['ide']['dhEmi'].split('T')[0]
+
+    informacoes = {
+        'numero': info['ide'].get('nNF', '000'),
+        'data': datetime.strptime(data_emissao_str, "%Y-%m-%d").date(),
+        'valor': info['total']['ICMSTot'].get('vNF', '0'),
+        'nome': nome,
+        'endereco': endereco
+    }
+    
+    return informacoes, lista_produtos

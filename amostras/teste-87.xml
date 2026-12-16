@@ -1,0 +1,128 @@
+<?xml version='1.0' encoding='utf-8'?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe00000000000000000000000000000000000000000087">
+      <ide>
+        <nNF>87</nNF>
+        <serie>1</serie>
+        <mod>55</mod>
+        <tpAmb>2</tpAmb>
+        <dhEmi>2026-01-01T12:00:00-03:00</dhEmi>
+      </ide>
+      <dest>
+        <xNome>CEC FICTICIO</xNome>
+        <CNPJ>00000000000087</CNPJ>
+        <enderDest>
+          <xLgr>Rua Fiscal</xLgr>
+        </enderDest>
+      </dest>
+      <det nItem="1">
+        <prod>
+          <cProd>0000000000001</cProd>
+          <xProd>Item teste 1</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>3.0000</qCom>
+          <vUnCom>250.2800</vUnCom>
+          <vProd>750.84</vProd>
+        </prod>
+      </det>
+      <det nItem="2">
+        <prod>
+          <cProd>0000000000002</cProd>
+          <xProd>Item teste 2</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>10.0000</qCom>
+          <vUnCom>28.5600</vUnCom>
+          <vProd>285.60</vProd>
+        </prod>
+      </det>
+      <det nItem="3">
+        <prod>
+          <cProd>0000000000003</cProd>
+          <xProd>Item teste 3</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>10.0000</qCom>
+          <vUnCom>23.5600</vUnCom>
+          <vProd>235.60</vProd>
+        </prod>
+      </det>
+      <det nItem="4">
+        <prod>
+          <cProd>0000000000004</cProd>
+          <xProd>Item teste 4</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>10.0000</qCom>
+          <vUnCom>34.5100</vUnCom>
+          <vProd>345.10</vProd>
+        </prod>
+      </det>
+      <det nItem="5">
+        <prod>
+          <cProd>0000000000005</cProd>
+          <xProd>Item teste 5</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>10.0000</qCom>
+          <vUnCom>13.0900</vUnCom>
+          <vProd>130.90</vProd>
+        </prod>
+      </det>
+      <det nItem="6">
+        <prod>
+          <cProd>0000000000006</cProd>
+          <xProd>Item teste 6</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>10.0000</qCom>
+          <vUnCom>8.3300</vUnCom>
+          <vProd>83.30</vProd>
+        </prod>
+      </det>
+      <det nItem="7">
+        <prod>
+          <cProd>0000000000007</cProd>
+          <xProd>Item teste 7</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>10.0000</qCom>
+          <vUnCom>22.6100</vUnCom>
+          <vProd>226.10</vProd>
+        </prod>
+      </det>
+      <det nItem="8">
+        <prod>
+          <cProd>0000000000008</cProd>
+          <xProd>Item teste 8</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>5.0000</qCom>
+          <vUnCom>10.6800</vUnCom>
+          <vProd>53.40</vProd>
+        </prod>
+      </det>
+      <det nItem="9">
+        <prod>
+          <cProd>0000000000009</cProd>
+          <xProd>Item teste 9</xProd>
+          <NCM>01234567</NCM>
+          <uCom>UN</uCom>
+          <qCom>5.0000</qCom>
+          <vUnCom>71.1600</vUnCom>
+          <vProd>355.80</vProd>
+        </prod>
+      </det>
+      <total>
+        <ICMSTot>
+          <vNF>2466.64</vNF>
+        </ICMSTot>
+      </total>
+      <infAdic>
+        <infCpl>PCRJ/E/CRE (0000087) Escola Teste 87. Rua Escolar, 87 DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL. NAO GERA DIREITO A CREDITO FISCAL DE ICMS, ISS E IPI.</infCpl>
+      </infAdic>
+    </infNFe>
+  </NFe>
+</nfeProc>
