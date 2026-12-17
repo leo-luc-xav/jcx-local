@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{csrf}}"><title>JCX Local · {{tipos[d.tipo] if d else 'Documentos'}}</title>
+<link rel="stylesheet" href="/static/estilo.css"><script defer src="/static/ordem.js"></script><script defer src="/static/app.js"></script>
+<script defer src="/static/cadastros.js"></script><script defer src="/static/buscas.js"></script></head><body>
+<header><nav><a class="marca" href="/">JCX <small>LOCAL</small></a>
+{% for chave, titulo in [('notas','Notas fiscais'),('orcamentos','Orçamentos'),('cadastros','Cadastros')] %}
+<a class="{{'ativo' if area==chave}}" href="/?area={{chave}}">{{titulo}}</a>
+{% endfor %}<span class="local">● &nbsp; Ambiente local</span></nav></header>
+<main>
+{% if area=='cadastros' %}{% include 'cadastros.html' %}
+{% elif d %}{% include 'editor.html' %}
+{% else %}
+<div class="barra"><div><small>DOCUMENTOS</small><h1>{{'Notas fiscais' if area=='notas' else 'Orçamentos'}}</h1></div>
+<div>{% if area=='notas' %}<button class="principal" data-novo="NFE">＋ Nova venda</button>
+{% else %}<button class="principal" data-novo="ORC_VENDA">＋ Orçamento de venda</button>
+<button data-novo="ORC_SERVICO">＋ Orçamento de serviço</button>{% endif %}</div></div>
+<section>
+{% if area=="notas" %}
+<div class="abas filtros">
+{% for key,t in [('rascunhos','Rascunhos'),('todas','Todas')] %}
+<a class="botao {{'principal' if situacao==key}}" href="/?situacao={{key}}">{{t}}</a>{% endfor %}
+<button disabled>Autorizadas</button><button disabled>Canceladas</button><span>Disponível após integração fiscal</span>
+</div>
+{% if situacao=="todas" %}<p>Todas as notas não arquivadas. Por enquanto, somente rascunhos.</p>{% endif %}
+{% else %}<h2>Rascunhos</h2>{% endif %}
+{% if lista %}<div class="tabela"><table class="lista"><thead><tr><th>Documento</th><th>Escola</th><th>Destinatário</th><th class="numero">Valor</th><th>Atualização<br>(Brasília)</th><th>Ações</th></tr></thead>
+<tbody>{% for doc in lista %}<tr data-id="{{doc.id}}" data-v="{{doc.versao}}">
+<td><a href="/?id={{doc.id}}">{{tipos[doc.tipo]}} · ID {{doc.id}}</a></td>
+<td><b>{{doc.escola or 'Sem escola'}}</b><br>{{doc.designacao or ''}}</td><td>{{doc.nome or 'A definir'}}</td>
+<td class="numero">{{doc.valor|real}}</td><td>{{doc.data}}</td><td><a class="botao" href="/?id={{doc.id}}">Abrir</a>
+<button data-acao="duplicar">Duplicar</button> <button data-acao="arquivar">Arquivar</button></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="vazio"><svg width="60" height="68" viewBox="0 0 60 68" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 3H38L52 17V64H9Z M38 3V18H52 M18 28H43 M18 38H43 M18 48H33"/></svg>
+<h2>Nenhum rascunho por aqui</h2><p>Comece {{'uma venda' if area=='notas' else 'um orçamento'}} para salvar e retomar seu trabalho neste computador.</p></div>{% endif %}</section>
+{% endif %}
+<p id="erro" role="alert"></p></main>{% if d %}{% include "importar.html" %}{% endif %}</body></html>

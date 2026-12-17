@@ -1,0 +1,3 @@
+Migrações locais do JCX. Na raiz do projeto, configure JCX_BANCO e execute
+.venv/bin/alembic upgrade head. Consulte docs/BANCO_DE_DADOS.md antes de
+alterar o esquema. O downgrade da revisão inicial remove as tabelas.

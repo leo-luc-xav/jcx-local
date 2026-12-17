@@ -1,0 +1,48 @@
+{% macro campo(k,t,opcional=false,opcoes=none,classe='',consulta='') %}
+<div class="campo {{classe}}" data-campo="{{k}}">
+<label>{{t}}{{' *' if not opcional}}
+{% if opcoes %}<select name="{{k}}" {{'disabled' if registro.id and k in ['papel','natureza']}}>
+{% for v,n in opcoes %}<option value="{{v}}" {{'selected' if registro.get(k)==v}}>{{n}}</option>{% endfor %}
+</select>{% else %}<input name="{{k}}" value="{{registro.get(k) or ''}}" {{'required' if not opcional}} autocomplete="off">{% endif %}
+</label>
+{% if consulta %}<button type="button" data-consulta="{{consulta}}">Consultar {{consulta|upper}}</button>
+<div role="status" class="resposta"></div>{% endif %}
+</div>
+{% endmacro %}
+<h2>{{'Editar' if registro.id else 'Cadastrar'}} {{ficha}}</h2>
+<form class="ficha" data-tipo="{{ficha}}" data-id="{{registro.id or ''}}">
+<div class="barra"><span>* Obrigatório</span>
+<label><input type="checkbox" class="auto"> Consultas automáticas · {{'Minha Receita e ' if ficha=='cliente'}}ViaCEP</label></div>
+<fieldset><legend>Identificação</legend><div class="grade">
+{% if ficha=='cliente' %}
+{{campo('natureza','Natureza',opcoes=[('PJ','Pessoa jurídica'),('PF','Pessoa física')])}}
+{{campo('documento','CNPJ',consulta='cnpj')}}
+{{campo('papel','Papel comercial',opcoes=[('COMUM','Comum'),('MUNICIPIO','Município'),('CEC','CEC')],classe='pj')}}
+{{campo('nome','Razão social')}}{{campo('fantasia','Nome fantasia',true,classe='pj')}}{{campo('ie','Inscrição estadual',true,classe='pj')}}
+{% elif ficha=='empresa' %}
+{{campo('razao_social','Razão social')}}{{campo('cnpj','CNPJ')}}{{campo('fantasia','Nome fantasia',true)}}
+{{campo('porte','Porte')}}{{campo('regime','Regime tributário')}}{{campo('crt','CRT')}}
+{{campo('ie','Inscrição estadual',true)}}{{campo('im','Inscrição municipal',true)}}{{campo('serie','Série padrão',true)}}
+{% else %}
+{{campo('nome','Nome da escola')}}{{campo('designacao','Designação (7 dígitos)')}}{{campo('cre','CRE',true)}}
+{% for papel,k,t in [('MUNICIPIO','municipio_id','Cliente municipal *'),('CEC','cec_id','CEC')] %}
+<div class="campo" data-campo="{{k}}"><label>{{t}}<select name="{{k}}" data-busca="{{t}}" {{'required' if papel=='MUNICIPIO'}}>
+<option value="">Sem vínculo</option>
+{% for x in clientes if x.papel==papel and (x.ativo or registro.get(k)==x.id) %}
+<option {{'disabled' if not x.ativo}} value="{{x.id}}" {{'selected' if registro.get(k)==x.id}}>{{x.nome}} · {{x.documento}}{{' · Inativo' if not x.ativo}}</option>{% endfor %}
+</select></label>
+<button type="button" data-rapido="cliente" data-papel="{{papel}}">+ {{'CEC' if papel=='CEC' else 'Município'}}</button></div>
+{% endfor %}{% endif %}
+</div></fieldset>
+<fieldset><legend>Endereço</legend><div class="grade">
+{{campo('cep','CEP',ficha=='escola',consulta='cep')}}
+{{campo('logradouro','Logradouro')}}{{campo('numero','Número')}}{{campo('complemento','Complemento',true)}}
+{{campo('bairro','Bairro')}}{{campo('municipio','Município')}}{{campo('uf','UF')}}{{campo('ibge','Código IBGE',ficha=='escola')}}
+</div></fieldset>
+{% if ficha!='escola' %}<fieldset><legend>Contato</legend><div class="grade">
+{{campo('telefone','Telefone',true)}}{{campo('email','E-mail',true)}}
+</div></fieldset>{% endif %}
+<div class="barra salvar">
+{% if ficha!='empresa' %}{{campo('ativo','Situação interna',opcoes=[(true,'Ativo'),(false,'Inativo')])}}{% endif %}
+<div role="alert"></div><button class="principal" type="submit">Salvar cadastro</button></div>
+</form>

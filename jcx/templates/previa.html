@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Conferência de venda · JCX</title>
+<link rel="stylesheet" href="/static/estilo.css">
+<link rel="stylesheet" href="/static/previa.css">
+<script defer src="/static/previa.js"></script></head>
+<body data-id="{{d.id}}" data-chave="{{chave}}">
+<div class="barra"><a href="/?id={{d.id}}">‹ Voltar ao rascunho</a>
+<strong id="situacao">Conferência local · verificações fiscais indisponíveis</strong>
+<button class="principal" id="imprimir">Imprimir prévia</button></div>
+<article><table>
+<thead><tr><th class="faixa" colspan="5">RASCUNHO — SEM VALIDADE FISCAL</th></tr>
+<tr><th>Produto</th><th>NCM</th><th>Qtd.</th><th>Unitário</th><th>Subtotal</th></tr></thead>
+<tbody>
+{% macro parte(t,x) %}<b>{{t}}</b> · {% if x %}{{x.nome or x.razao_social}} · {{x.documento or x.cnpj}}<br>
+{{[x.logradouro,x.numero,x.complemento,x.bairro,x.municipio,x.uf,x.cep]|select|join(', ')}}{% else %}A definir{% endif %}{% endmacro %}
+<tr><td colspan="5"><h2>Prévia da venda</h2>
+<p>{{parte('Emitente',empresa)}}</p>
+<p>{{parte('Destinatário',d.cliente)}}</p>
+{% if d.escola %}<p><b>Escola</b> · {{d.escola.nome}} ({{d.escola.designacao}}) · {{d.escola.logradouro}}, {{d.escola.numero}} · {{d.escola.bairro}}</p>{% endif %}
+{% if erros %}<strong>Há {{erros|length}} pendência(s) na conferência local.</strong>{% endif %}</td></tr>
+{% for x in d.itens %}<tr><td>{{loop.index}}. {{x.descricao or '—'}}</td><td>{{x.ncm or '—'}}</td><td>{{x.quantidade or '—'}}</td><td>{{x.unitario|real}}</td><td>{{x.total|real}}</td></tr>{% endfor %}
+<tr><td colspan="5"><h2>{{'Soma dos valores disponíveis' if erros else 'Total'}} · {{soma|real}}</h2>
+<b>Informações adicionais</b><p>{{d.informacoes or '—'}}</p></td></tr>
+</tbody></table></article></body></html>

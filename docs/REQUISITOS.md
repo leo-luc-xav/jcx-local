@@ -1,6 +1,6 @@
 # Sistema de notas fiscais e orçamentos
 
-**Cópia de trabalho sem anexos fiscais e sem o roteiro anterior • Requisitos • Versão 0.7 • 16/12/2026**
+**Cópia de trabalho sem anexos fiscais e sem o roteiro anterior • Requisitos • Versão 0.8 com etapa 3.1 • 16/12/2026**
 
 ## Objetivo e contexto
 
@@ -42,7 +42,7 @@ Ao trocar escola ou modalidade, atualizar o destinatário conforme o vínculo e 
   - Proposta de interação: sugerir correspondências pelos títulos quando presentes. Mostrar uma prévia e oferecer seletores de coluna se faltarem títulos ou houver ambiguidade. Permitir ignorar colunas extras. Não trocar quantidade e preço com base apenas no aspecto numérico.
   - Ler valores brasileiros como 1.998,95 e preservar os oito dígitos do NCM, inclusive zeros iniciais. Sinalizar valores ambíguos antes de importar.
 - **NF-03 — Conferência.** Permitir incluir, alterar e remover itens antes da emissão, recalcular subtotais e total e indicar as linhas que precisam de correção.
-- **NF-04 — Emissão própria.** Integrar a NF-e de venda diretamente à SEFAZ com certificado A1. Prever testes em homologação, confirmação de envio, consulta da autorização, tratamento de rejeições, prevenção de duplicidade e acesso ao XML autorizado e ao DANFE.
+- **NF-04 — Emissão própria.** Integrar a NF-e de venda diretamente à SEFAZ com certificado A1. Prever testes em homologação, confirmação de envio, consulta da autorização, tratamento de rejeições, prevenção de duplicidade (NF-10) e acesso ao XML autorizado e ao DANFE.
 
 ### NF-05 — Ajustar preços ao total acordado (opcional)
 
@@ -63,6 +63,26 @@ Ao trocar escola ou modalidade, atualizar o destinatário conforme o vínculo e 
 ### NF-07 — Preenchimento automático
 
 O usuário mantém os demais valores sugeridos pelo Sebrae. Reproduzir a simplicidade dessa rotina. Comparar XMLs autorizados de operações representativas e identificar quais campos se repetem e quais dependem do produto, do destinatário ou da venda. Documentar a origem dos valores e validar as regras fiscais antes de usá-las. Não presumir que um valor observado é universal. Solicitar apenas informações pendentes ou inconsistentes, com acesso aos detalhes antes da emissão.
+
+### NF-08 — Prévia do DANFE
+
+Antes do envio, gerar a prévia a partir do rascunho da venda. Mostrar destinatário, escola quando houver, itens, totais e informações adicionais. Marcar cada página com “RASCUNHO — SEM VALIDADE FISCAL”. Qualquer alteração na venda invalida a prévia anterior. Visualizar ou imprimir a prévia nunca transmite a nota.
+
+### NF-09 — Validação antes do envio
+
+No editor, conferir CPF ou CNPJ do destinatário, designação da escola quando aplicável, NCM, quantidades e totais. Separar erros que impedem o envio de avisos e indicar o campo e a linha correspondente, quando houver. Na etapa fiscal, verificar também as regras fiscais configuradas e a validade do certificado A1. Revalidar a versão final no servidor antes da transmissão.
+
+### NF-10 — Detecção de duplicidade
+
+Comparar a venda com vendas recentes pelo destinatário, escola quando houver, itens, quantidades e valores, independentemente da ordem das linhas. Mostrar número, data e total de cada possível duplicata. Permitir que o usuário confirme que se trata de uma venda distinta e registrar a decisão em HIS-01.
+
+Proteger a mesma transmissão contra reenvio, inclusive por duplo clique. Se a resposta for incerta, bloquear nova tentativa até esclarecer a situação por consulta à SEFAZ. A confirmação de venda distinta não libera a repetição de uma transmissão incerta.
+
+## HIS-01 — Histórico de alterações
+
+Manter uma linha do tempo consultável por documento. Registrar data e hora, documento, ação, autor quando disponível e diferenças relevantes entre os dados anteriores e os novos. Preservar as versões anteriores e os eventos após reiniciar. A interface deve permitir apenas a consulta dos eventos.
+
+Cobrir trocas de destinatário, mudanças de preços, ajustes proporcionais, versões de orçamentos de venda e serviço, confirmações de alertas de duplicidade, emissão, cancelamento e substituição. Preservar o vínculo entre as notas da substituição. Excluir dos eventos senhas, certificado e XML integral.
 
 ## Orçamentos
 
@@ -121,13 +141,14 @@ A funcionalidade 04 foi descartada. Sem baixa manual, consulta de recebimentos, 
 
 Uso principal por Leonardo em notebook Debian, com possível uso futuro pelo pai. Priorizar acesso pelo navegador do Windows na rede local se viável, com o Debian ligado e acesso protegido. Acesso pelo iPhone em etapa posterior. Avaliar importação em lote do histórico do Sebrae se o esforço for baixo, evitando duplicatas pela chave de acesso e sem retransmitir documentos.
 
-As sugestões 07, 08, 12 e 13 ficaram fora do escopo aprovado. Permanecem o uso dos modelos existentes e a leitura de NFS-e.
+Os códigos NF-08, NF-09, NF-10 e HIS-01 pertencem à rodada 0.8. As sugestões 07, 08, 12 e 13 da lista anterior ficaram fora do escopo aprovado. Permanecem o uso dos modelos existentes e a leitura de NFS-e.
 
 ## Pontos a verificar
 
 1. Para escolas de outros municípios, qual entidade deve ser faturada em cada modalidade?
 2. Confirmar os indicadores do destinatário e consumidor final, pagamento, entrega, série, numeração, regras fiscais e credenciamento antes de produção. O importador pode ser testado com tabelas de formatos variados reproduzindo os dois exemplos.
 3. Validar NFS-e de serviço, a validade impressa e a paginação. Definir destino de backup.
+4. Definir o intervalo de vendas recentes da NF-10 antes de implementar a busca na etapa 6.
 
 ## Cenários para conferir o resultado
 
@@ -149,3 +170,25 @@ As sugestões 07, 08, 12 e 13 ficaram fora do escopo aprovado. Permanecem o uso 
 - Conferir se a designação 0123456 aparece como (0123456) nas informações adicionais, sem perder o zero inicial.
 - Gerar orçamentos pela nota salva e pelo mesmo XML aberto no computador. Conferir itens e totais equivalentes, editar uma cópia e verificar que a nota original permanece inalterada.
 
+
+## Etapa 3.1 • complementos de usabilidade
+
+Os números desta seção são locais à rodada 3.1. Permanecem os códigos e as decisões das rodadas anteriores.
+
+| Melhoria | Regra de aceite |
+| --- | --- |
+| 01 | Procurar o CNPJ válido localmente, incluindo inativos. Em novo PJ, aguardar 400 ms e sugerir campos da Minha Receita se o CNPJ numérico não existir. Validar a resposta, identificar a fonte, ignorar respostas antigas e preservar edições. Não enviar CPF nem inferir IE ou situação interna. |
+| 02 | Consultar CEP manualmente digitado no ViaCEP após oito dígitos, inclusive nas fichas rápidas. Proteger número e complemento. CEP sugerido pelo CNPJ não dispara nova consulta. Permitir desligar automatismos e concluir offline. |
+| 03 | No CEC salvo, propor escola independente, com nome revisável, endereço copiado, designação única e município explícito. Abrir a escola se já houver vínculo. Cancelar não desfaz o cadastro do CEC. |
+| 04 | Agrupar identificação, endereço e contato. Exibir apenas campos aplicáveis e erros com foco. Manter natureza e papel fixos nos existentes. |
+| 05 | Selecionar por busca local sem distinção de caixa e acentos, com identificadores e teclado. Texto livre não altera o ID. |
+| 06 | Criar cliente, escola e CEC em diálogos compartilhados com retorno ao rascunho, respeitando modalidade, dados pendentes, versão e seleção. |
+| 07 | Listar documento com ID interno, escola e designação, destinatário, valor em reais, atualização e ações. Diferenciar valor ausente de zero. |
+| 08 | Apresentar instantes em Brasília com America/Sao_Paulo. Preservar UTC no banco e datas civis sem conversão. |
+| 09 | Reduzir espaços vazios. Total, ajuste da venda e estado de salvamento permanecem acessíveis no rodapé. |
+| 10 | Priorizar a descrição expansível, preservar NCM e preços e limitar a rolagem horizontal à tabela. |
+| 11 | Permitir arraste por alça, botões e teclado. Preservar IDs, ordem e valores na transação versionada. Alteração real invalida prévia e reversão anterior. |
+| 12 | Iniciar novo cliente como PJ, exceto quando houver contexto explícito como PF. Ao mudar natureza, cancelar sugestões pendentes. |
+| 13 | Abrir notas em Rascunhos. Todas lista documentos de venda não arquivados. Autorizadas e Canceladas indisponíveis até a integração fiscal. Orçamentos não usam esses filtros. |
+
+Consultas externas são opcionais e unitárias. Usar somente HTTPS para provedores fixos, com limites de resposta e tempo, sem seguir redirecionamentos ou registrar dados brutos. Exigir revisão e salvamento explícito. A etapa não inclui transmissão ou qualquer operação fiscal.

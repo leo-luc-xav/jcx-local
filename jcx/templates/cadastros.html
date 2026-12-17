@@ -1,0 +1,20 @@
+<h1>Cadastros</h1>
+<div class="abas">{% for key,t in [('cliente','Clientes'),('escola','Escolas'),('empresa','Empresa')] %}
+<a class="botao {{'principal' if ficha==key}}" href="/?area=cadastros&ficha={{key}}">{{t}}</a>{% endfor %}</div>
+<div class="colunas">
+{% if ficha!='empresa' %}<section>
+<form><input type="hidden" name="area" value="cadastros"><input type="hidden" name="ficha" value="{{ficha}}">
+<label>Buscar {{'por nome, designação, CEC, bairro ou CRE' if ficha=='escola' else 'por nome, CPF ou CNPJ'}}<input name="q" value="{{q}}"></label>
+<button>Buscar</button> <a class="botao" href="/?area=cadastros&ficha={{ficha}}">＋ {{'Nova escola' if ficha=='escola' else 'Novo cliente'}}</a></form>
+{% for x in registros %}<a class="linha" href="/?area=cadastros&ficha={{ficha}}&id={{x.id}}">{{x.nome}} {{'· Inativo' if not x.ativo}}<br>{{x.designacao or x.documento}}</a>
+{% else %}<p>Nenhum registro encontrado.</p>{% endfor %}</section>{% endif %}
+<section>
+{% if registro.papel=='CEC' %}
+<div class="aviso">CEC salvo. O cadastro da escola é independente.
+{% if vinculo %}<a class="botao" href="/?area=cadastros&ficha=escola&id={{vinculo}}">Abrir escola</a>
+{% elif registro.ativo %}<a class="botao" href="/?area=cadastros&ficha=escola&cec={{registro.id}}">Cadastrar escola vinculada</a>{% endif %}</div>
+{% endif %}
+{% if origem %}<p class="aviso">CEC já salvo · {{origem.nome}}. Confira o nome e o endereço sugeridos. Cancelar mantém o CEC.
+<a href="/?area=cadastros&ficha=cliente&id={{origem.id}}">Cancelar</a></p>{% endif %}
+{% include 'ficha.html' %}
+</section></div>

@@ -1,0 +1,19 @@
+<div class="barra"><div><a href="/?area={{area}}">‹ Rascunhos</a><h1>{{tipos[d.tipo]}} · ID {{d.id}}</h1></div>
+<div><strong id="status" role="status">Salvo</strong> <button id="tentar">Salvar agora</button> <button id="recarregar">Recarregar</button></div></div>
+<div id="editor" data-id="{{d.id}}" data-v="{{d.versao}}" data-tipo="{{d.tipo}}">
+<section><h2>Destinatário</h2><div class="grade">
+<label>Modalidade<select id="modalidade">
+{% for k,t in [('MUNICIPAL','Municipal'),('CEC','Federal / CEC'),('PF','Pessoa física'),('DIRETA','Direta / avulsa')] if k!='DIRETA' or d.tipo!='NFE' %}<option value="{{k}}" {{'selected' if d.modalidade==k}}>{{t}}</option>{% endfor %}</select></label>
+<div><label>Escola<select id="escola_id" data-busca="Escola"><option value="">Sem escola</option>
+{% for e in escolas if e.ativo or e.id==d.escola_id %}<option data-busca="{{e.bairro}} {{e.cre or ''}} {{e.cnpj_cec}}" {{'disabled' if not e.ativo}} value="{{e.id}}" {{'selected' if e.id==d.escola_id}}>{{e.nome}} · {{e.designacao}}</option>{% endfor %}</select></label><button data-rapido="escola">+ Escola</button></div>
+<div><label>Cliente<select id="cliente_id" data-busca="Cliente"><option value="">A definir</option>
+{% for c in clientes if c.ativo or c.id==d.cliente_id %}<option data-busca="{{c.fantasia or ''}}" {{'disabled' if not c.ativo}} data-natureza="{{c.natureza}}" value="{{c.id}}" {{'selected' if c.id==d.cliente_id}}>{{c.nome}} · {{c.documento}}</option>{% endfor %}</select></label><button data-rapido="cliente">+ Cliente</button></div>
+</div>
+<div class="enderecos"><div><b>Endereço fiscal</b><p id="fiscal"></p></div><div><b>Endereço da escola</b><p id="escolar"></p></div></div>
+<label>Escola informada manualmente<input id="escola_manual" value="{{d.escola_manual}}"></label>
+<label>Complemento manual<textarea id="adicionais" rows="2">{{d.adicionais}}</textarea></label>
+<b>Informações adicionais</b><p id="info">{{d.informacoes}}</p>
+{% for k,x in [('fiscal',d.cliente),('escolar',d.escola)] %}<template id="end-{{k}}">{{[x.logradouro,x.numero,x.complemento,x.bairro,x.municipio,x.uf,x.cep]|select|join(', ') if x else 'A definir'}}</template>{% endfor %}
+</section>
+{% include "itens.html" %}
+</div>

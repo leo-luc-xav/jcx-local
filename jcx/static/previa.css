@@ -1,0 +1,17 @@
+body{max-width:920px;margin:20px auto}
+article{background:white;padding:24px;margin-top:18px}
+.faixa{text-align:center;font-size:18px;border:2px solid #9d341b;color:#9d341b;letter-spacing:1px}
+table{table-layout:fixed}
+th:first-child:not(.faixa){width:40%}
+td,th{padding:8px;font-size:14px}
+thead{display:table-header-group}
+tr{break-inside:avoid}
+.invalida article{display:none}
+@page{size:A4;margin:13mm}
+@media print{
+body,article{background:white;padding:0;margin:0;color:black}
+.barra{display:none}
+td,th{font-size:10pt;padding:5px}
+.faixa{color:black;border-color:black;font-size:14pt}
+.invalida:before{content:"RASCUNHO — SEM VALIDADE FISCAL · Prévia desatualizada"}
+}

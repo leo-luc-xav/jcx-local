@@ -18,3 +18,11 @@ __pycache__/
 orcamentos/
 privado/
 backups/
+dados/
+*.db-*
+*.bak
+*.sql
+*.crt
+*.cer
+*.csv
+*.xlsx

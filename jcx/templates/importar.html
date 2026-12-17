@@ -1,0 +1,29 @@
+<dialog id="planilha">
+<div class="barra"><h2>Importar produtos</h2><button id="cancelar">Cancelar</button></div>
+<label>Arquivo .xlsx ou .csv · até 4 MiB e 1.000 itens<input id="arquivo" type="file" accept=".csv,.xlsx"></label>
+<label>Ou cole aqui as células da planilha (Ctrl+V)<textarea id="colar" rows="2"></textarea></label>
+<div id="amostra" hidden>
+<label>Aba<select id="aba"></select></label>
+<label><input type="checkbox" id="titulos"> Primeira linha contém títulos</label>
+<div class="grade" id="mapa"></div>
+<div class="tabela"><table id="exemplo"></table></div>
+<label>Aplicar como<select id="modo"><option value="somar">Acrescentar ao final</option><option value="trocar">Substituir todos os itens</option></select></label>
+<button id="revisar">Conferir linhas</button> <button class="principal" id="aplicar" disabled>Confirmar importação</button>
+</div>
+<p id="resultado" role="alert"></p></dialog>
+{% if d.tipo=='NFE' %}
+<dialog id="ajuste">
+<div class="barra"><h2>Ajustar preços ao total acordado</h2><button id="fecharAjuste">Cancelar</button></div>
+<label>Total acordado (R$)<input id="alvo" inputmode="decimal"></label>
+<button id="simular">Calcular proposta</button>
+<p id="retorno" role="alert"></p>
+<div id="proposta" hidden>
+<div class="tabela"><table><thead><tr><th>Produto</th><th>Qtd.</th><th>Preço atual</th><th>Proposto</th><th>Subtotal atual</th><th>Proposto</th></tr></thead><tbody id="comparar"></tbody></table></div>
+<label><input type="checkbox" id="revisado"> Conferi as diferenças de proporção e os preços fixados em pedido ou contrato. Aprovo estes valores.</label>
+<button class="principal" id="confirmarAjuste">Confirmar ajuste</button></div></dialog>
+<dialog id="checks"><div class="barra"><h2>Conferência local</h2><button id="voltar">Voltar</button></div>
+<h3>Erros impeditivos</h3><div id="erros"></div>
+<h3>Avisos</h3><div id="avisos"></div>
+<p>Regras fiscais e certificado ainda não verificados. Não há transmissão nesta etapa.</p>
+<a class="botao principal" target="_blank" rel="noopener" id="previa">Abrir prévia para impressão</a></dialog>
+{% endif %}
