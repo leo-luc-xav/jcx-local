@@ -50,7 +50,8 @@ def diretorio(dados):
         unidade = "CPF-sem-escola"
     else:
         unidade = "Avulsos"
-    return (f'{dados["data"][:4]}/{unidade}/Venda/Orcamento-{dados["orcamento"]}/'
+    tipo = "Serviço" if dados.get("servico") else "Venda"
+    return (f'{dados["data"][:4]}/{unidade}/{tipo}/Orcamento-{dados["orcamento"]}/'
             f'v{dados["versao"]}-{uuid4().hex}')
 
 
@@ -83,8 +84,9 @@ def ler(versao, formato):
 
 
 def preparar(db, d, avulso):
-    dados = o.preparar(db,d,avulso)
-    modelo = documentos.modelo()
+    from . import servicos
+    dados = servicos.preparar(db,d) if d["tipo"]=="ORC_SERVICO" else o.preparar(db,d,avulso)
+    modelo = documentos.modelo(bool(dados.get("servico")))
     dados["modelo_sha256"] = resumo(modelo)
     return dados,modelo,o.assinatura(dados)
 

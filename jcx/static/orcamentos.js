@@ -50,7 +50,7 @@ if($("notas")){
         }catch(e){mensagem(dialog,e.message);}
     }
     $("acervo").onclick=listarNotas;
-    $("xml").onclick=()=>{listarNotas();$("arquivoXML").click();};
+    $("xml").onclick=listarNotas;
     async function analisar(id,ordem){
         if(!id)return;
         const d=await obter("/notas/"+id);
@@ -76,7 +76,10 @@ if($("notas")){
         if(!file)return;
         const ordem=iniciarNota();
         try{
-            const r=await post("/notas/importar",file);
+            const previa=await post("/acervo/xml",file);
+            if(previa.tipo!=="venda"||previa.conflito)throw new Error("Confira o tipo e a identidade no Histórico.");
+            if(!confirm("Importar NF-e "+previa.numero+" · "+previa.estado+"?"))return;
+            const r=await post("/notas/importar?preservar="+$("guardarNfe").checked,file);
             if(ordem!==seq)return;
             if(!Array.from($("notaLocal").options).some(x=>x.value===String(r.id)))
                 $("notaLocal").add(new Option("NF-e importada · ID "+r.id,r.id));
@@ -92,7 +95,7 @@ if($("notas")){
     });
 }
 if($("exportar")){
-    if(["#planilha","#colar"].includes(location.hash)){
+    if($("importar")&&["#planilha","#colar"].includes(location.hash)){
         const colar=location.hash==="#colar";
         history.replaceState(null,"",location.pathname+location.search);
         $("importar").click();
@@ -121,11 +124,12 @@ if($("exportar")){
         const r=await post(base+"revisao",dados);
         pronto();
         if(versao!==dados.versao)throw new Error("O orçamento mudou. Confira novamente.");
-        $("dataOrc").textContent="Criação em "+r.data+" · Validade de 15 dias";
+        $("dataOrc").textContent="Data do orçamento · "+r.data+" · Validade de 15 dias";
         $("avulso").hidden=!r.avulso;
         $("nomeOrc").value=r.nome;$("ruaOrc").value=r.endereco;
         $("destinoOrc").textContent=[r.nome,r.endereco].filter(Boolean).join(" · ")||"Informe o nome e o endereço acima.";
         preencherTabela($("linhasOrc"),r.itens,["codigo","descricao","quantidade","preco","subtotal"]);
+        if($("resumoServico"))$("resumoServico").textContent=[r.descricao,r.observacoes].filter(Boolean).join("\n\n");
         $("somaOrc").textContent="Total "+r.total;
         blocos($("ressalvas"),r.avisos);
         if(r.nome&&r.endereco)proposta={...dados,assinatura:r.assinatura,confirmar:true};
@@ -177,7 +181,7 @@ if($("exportar")){
         revisao.inert=true;
         try{
             pronto();
-            if(csv)return await baixar(base+"csv",proposta);
+            if(csv)return await baixar(base+($("servico")?"txt":"csv"),proposta);
             const modelos=["classico"];
             const lote=await post(base+"lotes",{...proposta,modelos});
             await gerar(revisao,lote.id,modelos);
@@ -229,5 +233,65 @@ if($("exportar")){
             }
         }catch(ex){mensagem(versoes,ex.message);}
         finally{versoes.inert=false;}
+    };
+}
+if($("leituraServico")){
+    const modal=$("leituraServico"), usar=$("usarNfse"), arquivo=$("arquivoNfse");
+    let origem,sequencia=0;
+    function limpar(){
+        sequencia++;usar.disabled=true;origem=null;
+        $("previaNfse").textContent="";mensagem(modal,"");
+    }
+    function previa(n,ref){
+        origem=ref;
+        const parte=p=>[p.nome,p.documento,p.endereco].filter(Boolean).join(" · ");
+        $("previaNfse").textContent=[
+            "NFS-e "+n.numero+" · "+n.identificador,
+            "Prestador · "+parte(n.prestador),"Tomador · "+parte(n.tomador),
+            "Emissão da nota · "+(n.emissao||"não informada"),
+            "Processamento · "+(n.processamento||"—"),"Emissão da DPS · "+(n.emissao_dps||"—"),
+            "Competência · "+(n.competencia||"—"),
+            "Designação · "+(n.designacao||"a conferir"),
+            "Valor sugerido (vServ) · "+(n.valor===null?"a informar":moeda(n.vServ)),
+            ...Object.entries(n.valores).map(([k,v])=>k+" · "+v),
+            n.descricao,...n.avisos].join("\n");
+        usar.disabled=false;
+    }
+    function abrir(){
+        limpar();arquivo.value="";$("listaNfse").replaceChildren();modal.showModal();
+    }
+    $("abrirNfse").onclick=abrir;
+    $("buscarNfse").onclick=async()=>{
+        abrir();
+        const seq=sequencia;
+        try{
+            const lista=await obter("/nfse");
+            if(seq!==sequencia)return;
+            if(!lista.length)$("listaNfse").textContent="Nenhuma NFS-e importada. Escolha um XML acima.";
+            for(const x of lista){
+                const b=document.createElement("button");
+                b.textContent=[x.nota.numero,x.nota.prestador.nome,x.nota.tomador.nome,x.nota.competencia].join(" · ");
+                b.onclick=()=>{limpar();arquivo.value="";previa(x.nota,x.id);};
+                $("listaNfse").append(b);
+            }
+        }catch(e){mensagem(modal,e.message);}
+    };
+    arquivo.onchange=async()=>{
+        limpar();
+        const file=arquivo.files[0],seq=sequencia;
+        if(!file)return;
+        try{
+            const n=await post("/nfse/previa",file);
+            if(seq===sequencia)previa(n,file);
+        }catch(e){if(seq===sequencia)mensagem(modal,e.message);}
+    };
+    usar.onclick=async()=>{
+        if(!origem||usar.disabled)return;
+        usar.disabled=true;
+        try{
+            const d=origem instanceof File?await post("/nfse/importar?confirmar=true&preservar="+$("guardarNfse").checked,origem):
+                await post("/nfse/"+origem+"/orcamento",{confirmar:true});
+            location.href="/?id="+d.id;
+        }catch(e){mensagem(modal,e.message);usar.disabled=false;}
     };
 }

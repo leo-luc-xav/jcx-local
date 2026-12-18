@@ -13,9 +13,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from . import cadastros as c, modelos as m, rascunhos as r
+from . import acervo, historico, web_historico
 from . import ajuste, conferencia, consultas, importacao as imp
 from .banco import conectar
-from . import orcamentos as orc, exportacoes as exp, lotes
+from . import orcamentos as orc, exportacoes as exp, lotes, servicos, nfse
 from .listagem import brasilia
 from .listagem import listar
 from .validacoes import dinheiro, centavos
@@ -47,6 +48,15 @@ def estado(db, id):
         for k in ("unitario", "total", "quantidade"):
             if linha[k] is not None:
                 linha[k] = str(linha[k])
+    if d["tipo"]=="ORC_SERVICO":
+        f = servicos.ficha(db,d)
+        d["nfse"] = servicos.origem(db,f)
+        d["valor_servico"] = dinheiro(f["valor"]) if f["valor"] is not None else None
+        if d["nfse"]:
+            bruto=d["nfse"]["valor"]
+            d["valor_original"]=dinheiro(bruto) if bruto is not None else None
+        f["valor"] = "" if f["valor"] is None else str(dinheiro(f["valor"])).replace(".",",")
+        d["servico"] = f
     d["informacoes"] = r.adicionais(db, id)
     for k in ("cliente", "escola"):
         ref = d[k + "_id"]
@@ -62,9 +72,11 @@ def conferir(db, id, dados):
 
 
 def criar_app(engine=None):
+    ciclo = web_historico.ciclo if engine is None else None
     engine = engine if engine is not None else conectar()
-    app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+    app = FastAPI(lifespan=ciclo,openapi_url=None, docs_url=None, redoc_url=None)
     token = secrets.token_hex(32)
+    web_historico.instalar(app,engine,paginas,token)
     app.mount("/static", StaticFiles(directory=PASTA / "static"))
 
     @app.middleware("http")
@@ -86,6 +98,10 @@ def criar_app(engine=None):
                                                    "base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
         resp.headers["X-Content-Type-Options"] = "nosniff"
         return resp
+
+    @app.exception_handler(OSError)
+    async def falha_arquivo(request,exc):
+        return erro("Não foi possível acessar os arquivos. Confira espaço, permissões e operações simultâneas.",503)
 
     @app.exception_handler(ValueError)
     async def invalido(request, exc):
@@ -136,7 +152,7 @@ def criar_app(engine=None):
                         origem = c.consultar(db, m.cliente, cec)
                         registro = consultas.proposta(origem)
             return paginas.TemplateResponse(request, "inicio.html", dict(
-                orc=orc.painel(db,d) if d and d["tipo"]=="ORC_VENDA" else None,
+                orc=orc.painel(db,d) if d and d["tipo"]!="NFE" else None,
                 vinculo=vinculo, origem=origem, situacao=situacao,
                 csrf=token, area=area, ficha=ficha, registros=registros, registro=registro, q=q,
                 clientes=clientes, escolas=escolas, d=d, tipos=TIPOS, lista=lista))
@@ -157,12 +173,28 @@ def criar_app(engine=None):
         with engine.connect() as db:
             d, empresa, chave = conferir_venda(db, id)
             erros, avisos, _ = conferencia.validar(d, empresa)
-            return dict(erros=erros, avisos=avisos, versao=d["versao"], chave=chave)
+            similares,alerta=historico.semelhantes(db,d,chave)
+            return dict(erros=erros, avisos=avisos, versao=d["versao"], chave=chave,
+                        similares=similares,alerta=alerta)
+
+    @app.post("/distinta/{id}")
+    def confirmar_distinta(id:int,dados:dict):
+        with engine.begin() as db:
+            conferir(db,id,dados)
+            d,_,chave=conferir_venda(db,id)
+            similares,alerta=historico.semelhantes(db,d,chave)
+            if not alerta or dados.get("alerta")!=alerta or dados.get("confirmar") is not True:
+                raise ValueError("Confira a venda novamente.")
+            r._evento(db,id,"venda_distinta",None,{},dict(chave=alerta,versao=d["versao"],
+                      referencias=[[x["tipo"],x["id"]] for x in similares]))
+            return {"ok":True}
 
     @app.get("/previa/{id}/{chave}")
     def previa(request: Request, id: int, chave: str):
         with engine.connect() as db:
             d, empresa, atual = conferir_venda(db, id)
+            if historico.semelhantes(db,d,atual)[1]:
+                return erro("Confira as vendas semelhantes antes de prosseguir.",409)
             if chave != atual:
                 return erro("Prévia desatualizada. Volte ao editor e confira novamente.", 409)
             erros, avisos, soma = conferencia.validar(d, empresa)
@@ -213,9 +245,14 @@ def criar_app(engine=None):
 
     @app.post("/notas/importar")
     async def importar_nota(request: Request):
-        resumo = await run_in_threadpool(orc.resumo_xml, await request.body())
+        xml=await request.body()
         with engine.begin() as db:
-            return {"id": orc.guardar(db, resumo)}
+            if acervo.ler(xml)[0]!="venda":
+                raise ValueError("Escolha NF-e de mercadorias.")
+            resultado=acervo.analisar(db,xml,True,request.query_params.get("preservar")=="true")
+            if resultado["tipo"]!="venda":
+                raise ValueError("Escolha NF-e de mercadorias.")
+            return resultado
 
     @app.get("/notas")
     def notas():
@@ -240,6 +277,33 @@ def criar_app(engine=None):
         with engine.begin() as db:
             return {"id": orc.criar_da_nota(db,id)}
 
+    @app.get("/nfse")
+    def acervo_servicos():
+        with engine.connect() as db:
+            return [dict(id=x.id,nota=x.resumo) for x in db.execute(select(m.nfse).order_by(m.nfse.c.id.desc()))]
+
+    @app.post("/nfse/previa")
+    async def previa_servico(request: Request):
+        return await run_in_threadpool(nfse.ler,await request.body())
+
+    @app.post("/nfse/importar")
+    async def importar_servico(request: Request, confirmar: bool=False):
+        if not confirmar:
+            raise ValueError("Confirme a leitura da NFS-e.")
+        def criar(xml):
+            nota = nfse.ler(xml)
+            with engine.begin() as db:
+                numero = acervo.analisar(db,xml,True,request.query_params.get("preservar")=="true")["id"]
+                return dict(id=servicos.criar(db,numero),nfse=numero)
+        return await run_in_threadpool(criar,await request.body())
+
+    @app.post("/nfse/{numero}/orcamento")
+    def da_nfse(numero: int, dados: dict):
+        if dados.get("confirmar") is not True:
+            raise ValueError("Confira a NFS-e.")
+        with engine.begin() as db:
+            return dict(id=servicos.criar(db,numero))
+
     @app.post("/novo")
     def novo(dados: dict):
         with engine.begin() as db:
@@ -251,12 +315,21 @@ def criar_app(engine=None):
         with engine.connect() as db:
             d = conferir(db,id,dados)
             snap, _, assinatura = exp.preparar(db,d,dados.get("avulso"))
-            return dict(assinatura=assinatura, nome=snap["nome"], endereco=snap["endereco"],
-                        avulso=snap["avulso"], data=orc.data_criacao(d).strftime("%d/%m/%Y"),
+            return dict(descricao=snap.get("descricao"), observacoes=snap["adicionais"], assinatura=assinatura, nome=snap["nome"], endereco=snap["endereco"],
+                        avulso=snap["avulso"], data="/".join(reversed(snap["data"].split("-"))),
                         total=real(dinheiro(snap["total"])), avisos=snap["avisos"],
                         itens=[dict(codigo=x["codigo"], descricao=x["descricao"],
                                     quantidade=str(x["quantidade"]), preco=real(dinheiro(x["unitario"])),
                                     subtotal=real(dinheiro(x["total"]))) for x in snap["itens"]])
+
+    @app.post("/orcamentos/{id}/txt")
+    def baixar_txt(id: int, dados: dict):
+        with engine.begin() as db:
+            snap, _, _ = exp.confirmar(db,conferir(db,id,dados),dados)
+            conteudo = servicos.texto(snap)
+            r._evento(db,id,"download",None,{},dict(formato="txt",versao=snap["versao"]))
+        return Response(conteudo,media_type="text/plain",headers={
+            "Content-Disposition":f'attachment; filename="{lotes.nome(snap)}.txt"'})
 
     @app.post("/orcamentos/{id}/csv")
     def baixar_csv(id: int, dados: dict):
@@ -322,11 +395,12 @@ def criar_app(engine=None):
     def download(numero: int, formato: str):
         with engine.begin() as db:
             registro = c.consultar(db,m.exportacao,numero)
-            conteudo = (exp.documentos.orcamento_csv(registro["dados"]) if formato=="csv"
+            conteudo = (servicos.texto(registro["dados"]) if formato=="txt" else
+                        exp.documentos.orcamento_csv(registro["dados"]) if formato=="csv"
                         else exp.ler(registro,formato))
             r._evento(db,registro["orcamento_id"],"download",None,{},
                       {"exportacao":numero,"formato":formato})
-        mime = ("text/csv" if formato=="csv" else "application/pdf" if formato=="pdf" else
+        mime = ("text/plain" if formato=="txt" else "text/csv" if formato=="csv" else "application/pdf" if formato=="pdf" else
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
         return Response(conteudo,media_type=mime,headers={
             "Content-Disposition":f'attachment; filename="{lotes.nome(registro["dados"])}-{registro["dados"].get("layout","classico")}-{numero}.{formato}"'})
@@ -355,7 +429,12 @@ def criar_app(engine=None):
             if acao == "venda" and dados.get("confirmar") is True:
                 return {"id": orc.converter(db,d)}
             if acao == "duplicar":
-                return {"id": r.duplicar(db, id)}
+                novo_id = r.duplicar(db,id)
+                if d["tipo"]=="ORC_SERVICO":
+                    copia = servicos.ficha(db,d)
+                    copia.update(documento_id=novo_id,data=orc.data_criacao(r.carregar(db,novo_id)).isoformat())
+                    db.execute(m.servico.insert().values(**copia))
+                return {"id":novo_id}
             if acao == "arquivar" and dados.get("confirmar") is True:
                 r.arquivar(db, id)
                 return {"ok": True}
@@ -383,7 +462,9 @@ def criar_app(engine=None):
                     patch["itens"] = imp.linhas(dados["itens"])
                     if "ordem" in dados:
                         patch["ordem"] = dados["ordem"]
-                r.salvar(db, id, versao=d["versao"], **patch)
+                nova = r.salvar(db, id, versao=d["versao"], **patch)
+                if d["tipo"]=="ORC_SERVICO" and "servico" in dados:
+                    servicos.salvar(db,d,dados["servico"],nova)
                 return estado(db, id)
             raise HTTPException(400, "Operação inválida ou sem confirmação")
 

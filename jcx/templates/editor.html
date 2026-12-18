@@ -1,7 +1,8 @@
+<a href="/historico?doc={{d.id}}">Linha do tempo</a>
 <div class="barra"><div><a href="/?area={{area}}">‹ Rascunhos</a><h1>{{tipos[d.tipo]}} · ID {{d.id}}</h1></div>
 <div><strong id="status" role="status">Salvo</strong> <button id="tentar">Salvar agora</button> <button id="recarregar">Recarregar</button></div></div>
 <div id="editor" data-id="{{d.id}}" data-v="{{d.versao}}" data-tipo="{{d.tipo}}">
-{% if orc %}
+{% if orc and not d.servico %}
 <section class="origem">
 <div class="barra"><b>Criado em {{orc.data.strftime('%d/%m/%Y')}} · Validade de 15 dias</b>
 {% if orc.arquivada %}<span>Venda vinculada arquivada · ID {{orc.venda_id}}</span>
@@ -27,7 +28,7 @@
 </div>
 <div class="enderecos"><div><b>Endereço fiscal</b><p id="fiscal"></p></div><div><b>Endereço da escola</b><p id="escolar"></p></div></div>
 <label>Escola informada manualmente<input id="escola_manual" value="{{d.escola_manual}}"></label>
-<label>Complemento manual<textarea id="adicionais" rows="2">{{d.adicionais}}</textarea></label>
+<label>{{"Observações do serviço" if d.servico else "Complemento manual"}}<textarea id="adicionais" rows="2">{{d.adicionais}}</textarea></label>
 <b>Informações adicionais</b><p id="info">{{d.informacoes}}</p>
 {% for k,x in [('fiscal',d.cliente),('escolar',d.escola)] %}<template id="end-{{k}}">{{[x.logradouro,x.numero,x.complemento,x.bairro,x.municipio,x.uf,x.cep]|select|join(', ') if x else 'A definir'}}</template>{% endfor %}
 </section>

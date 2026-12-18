@@ -1,0 +1,15 @@
+{% extends "base_historico.html" %}
+{% block pagina %}
+<h1>Configurações · Backup</h1>
+<section><h2>Cópia local verificada</h2>
+<p>Destino · <code>{{destino}}</code> (JCX_BACKUPS)</p>
+<p>XMLs · <code>{{originais}}</code> (JCX_ORIGINAIS)</p>
+<p>Última verificação aprovada · {{estado.sucesso or 'Nenhuma cópia registrada'}}</p>
+<p>{{estado.arquivo or ''}} · Pendências na captura {{estado.pendencias or 0}}</p>
+{% if estado.erro %}<p class="falha">{{estado.erro}}</p>{% endif %}
+<label><input id="autoBackup" type="checkbox" {{'checked' if estado.auto}}> Backup diário quando houver alterações</label>
+<p>Os arquivos contêm dados privados. SHA-256 verifica integridade. Guarde uma segunda cópia em dispositivo protegido.</p>
+<div class="barra"><button class="principal" data-backup="criar">Criar backup agora</button>
+<button data-backup="conferir">Conferir consistência</button></div>
+<p class="multilinha" id="retornoBackup" role="status"></p></section>
+{% endblock %}

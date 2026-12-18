@@ -24,7 +24,13 @@ from .config import RAIZ
 from .validacoes import dinheiro, chave_busca
 
 
-def modelo():
+def modelo(servico=False):
+    if servico:
+        caminho = Path(os.getenv("JCX_TEMPLATE_SERVICO",RAIZ.parent/"leitor-xml/template-servico/JCX.docx"))
+        try:
+            return caminho.expanduser().read_bytes()
+        except OSError:
+            raise ValueError("Modelo de serviço JCX indisponível. Configure JCX_TEMPLATE_SERVICO.") from None
     pasta = RAIZ.parent/"leitor-xml/template-venda"
     caminho = Path(os.getenv("JCX_TEMPLATE_VENDA", pasta/"JCX.docx"))
     try:
@@ -37,7 +43,7 @@ def valor(n):
     return format(dinheiro(n), ",.2f").translate(str.maketrans(".,", ",."))
 
 
-def abrir(conteudo):
+def abrir(conteudo, servico=False):
     try:
         with ZipFile(io.BytesIO(conteudo)) as z:
             if sum(i.file_size for i in z.infolist()) > 32*1024**2:
@@ -53,6 +59,8 @@ def abrir(conteudo):
         doc = Document(io.BytesIO(conteudo))
     except (ZlibError, BadZipFile, KeyError, XMLSyntaxError, TypeError, OSError, ValueError, RuntimeError):
         raise ValueError("Modelo JCX incompatível. Verifique o arquivo DOCX.") from None
+    if servico:
+        return doc
     if len(doc.tables)<2 or len(doc.tables[1].rows)!=1 or len(doc.tables[1].rows[0].cells)!=5:
         raise ValueError("Modelo incompatível. A segunda tabela deve ter um cabeçalho de cinco colunas.")
     nomes = [chave_busca(c.text).strip() for c in doc.tables[1].rows[0].cells]
@@ -86,7 +94,8 @@ def preencher(p, valores, vistos):
 
 
 def renderizar(conteudo, dados):
-    doc = abrir(conteudo)
+    servico = dados.get("servico",False)
+    doc = abrir(conteudo,servico)
     with ZipFile(io.BytesIO(conteudo)) as z:
         partes = [n for n in z.namelist() if re.fullmatch(r"word/(document|header[0-9]+|footer[0-9]+)\.xml",n)]
         textos = ["".join(fromstring(z.read(n),forbid_dtd=True).itertext()) for n in partes]
@@ -96,10 +105,18 @@ def renderizar(conteudo, dados):
     dados_modelo = dict(nome=dados["nome"], endereco=dados["endereco"],
                         data=date.fromisoformat(dados["data"]).strftime("%d/%m/%Y"),
                         valor=valor(dados["total"]))
-    for p in doc.paragraphs + [p for row in doc.tables[0].rows for cell in row.cells for p in cell.paragraphs]:
-        preencher(p,dados_modelo,vistos)
+    if servico:
+        dados_modelo["descricao"] = dados["descricao"]
+        if dados["adicionais"]:
+            dados_modelo["descricao"] += "\n\nObservações: "+dados["adicionais"]
+    paragrafos = doc.paragraphs + [p for t in doc.tables for row in t.rows for cell in row.cells for p in cell.paragraphs]
+    validade = any("15 dias" in p.text.lower() for p in doc.paragraphs)
+    despedida = False
+    for p in paragrafos:
+        assinatura = servico and despedida and not p.text.strip()
+        despedida = "Atenciosamente" in p.text
         # A imagem ancorada na despedida não faz parte da proposta sem assinatura.
-        if "Atenciosamente" in p.text:
+        if "Atenciosamente" in p.text or assinatura:
             for desenho in p._p.xpath(".//w:drawing | .//w:pict"):
                 for img in desenho.xpath(".//*"):
                     rid = img.get(qn("r:embed")) or img.get(qn("r:id"))
@@ -109,33 +126,13 @@ def renderizar(conteudo, dados):
             for run in p.runs:
                 if "Atenciosamente" in run.text:
                     run.text = run.text.replace("Atenciosamente,", "").replace("Atenciosamente","")
+    for p in paragrafos:
+        preencher(p,dados_modelo,vistos)
     if vistos != set(dados_modelo):
-        raise ValueError("O modelo precisa dos marcadores nome, endereco, data e valor.")
-    tabela = doc.tables[1]
-    tabela.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
-    # Centralizar entre margens de impressão de aproximadamente 13 mm.
-    tabela.alignment = WD_TABLE_ALIGNMENT.CENTER
-    for ind in tabela._tbl.tblPr.xpath("./w:tblInd"):
-        ind.getparent().remove(ind)
-    larguras = [1760, 4180, 740, 1870, 1870]
-    tabela._tbl.tblPr.find(qn("w:tblW")).set(qn("w:w"), str(sum(larguras)))
-    for coluna,celula,largura in zip(tabela.columns,tabela.rows[0].cells,larguras):
-        coluna.width = celula.width = Twips(largura)
-    for item in dados["itens"]:
-        row = tabela.add_row()
-        row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
-        campos = [item["codigo"] or "",item["descricao"],str(item["quantidade"]),
-                  "R$ "+valor(item["unitario"]),"R$ "+valor(item["total"])]
-        for j,(cell,txt) in enumerate(zip(row.cells,campos)):
-            p = cell.paragraphs[0]
-            p.alignment = [WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT,
-                           WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.RIGHT,
-                           WD_ALIGN_PARAGRAPH.RIGHT][j]
-            p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(2)
-            run = p.add_run(txt)
-            run.font.name = "Arial"
-            run.font.size = Pt(9 if j==0 else 10)
-    if not any("15 dias" in p.text.lower() for p in doc.paragraphs):
+        raise ValueError("Confira os marcadores obrigatórios do modelo JCX.")
+    if not servico:
+        preencher_itens(doc,dados)
+    if not validade:
         doc.add_paragraph("Validade deste orçamento: 15 dias.").runs[0].font.size = Pt(10)
     saida = io.BytesIO()
     doc.save(saida)
@@ -169,7 +166,7 @@ def converter_pdf(docx):
 
 def orcamento_csv(dados):
     """Uma linha por item, com os campos do orçamento repetidos para filtragem."""
-    if dados.get("modelo","JCX")!="JCX" or dados.get("layout","classico")!="classico":
+    if dados.get("servico") or dados.get("modelo","JCX")!="JCX" or dados.get("layout","classico")!="classico":
         raise ValueError("CSV disponível apenas para orçamentos JCX.")
 
     def seguro(texto):
@@ -191,3 +188,30 @@ def orcamento_csv(dados):
                          seguro(item.get("unidade")),item["quantidade"],moeda(item["unitario"]),
                          moeda(item["total"])])
     return saida.getvalue().encode("utf-8-sig")
+
+
+def preencher_itens(doc,dados):
+    tabela = doc.tables[1]
+    tabela.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+    # Centralizar entre margens de impressão de aproximadamente 13 mm.
+    tabela.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for ind in tabela._tbl.tblPr.xpath("./w:tblInd"):
+        ind.getparent().remove(ind)
+    larguras = [1760, 4180, 740, 1870, 1870]
+    tabela._tbl.tblPr.find(qn("w:tblW")).set(qn("w:w"), str(sum(larguras)))
+    for coluna,celula,largura in zip(tabela.columns,tabela.rows[0].cells,larguras):
+        coluna.width = celula.width = Twips(largura)
+    for item in dados["itens"]:
+        row = tabela.add_row()
+        row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        campos = [item["codigo"] or "",item["descricao"],str(item["quantidade"]),
+                  "R$ "+valor(item["unitario"]),"R$ "+valor(item["total"])]
+        for j,(cell,txt) in enumerate(zip(row.cells,campos)):
+            p = cell.paragraphs[0]
+            p.alignment = [WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT,
+                           WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.RIGHT,
+                           WD_ALIGN_PARAGRAPH.RIGHT][j]
+            p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(2)
+            run = p.add_run(txt)
+            run.font.name = "Arial"
+            run.font.size = Pt(9 if j==0 else 10)

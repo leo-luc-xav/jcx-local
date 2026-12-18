@@ -1,0 +1,87 @@
+{% extends "base_historico.html" %}
+{% macro opcoes(lista,atual) %}
+<option value="">Sem definição</option>{% for k,v in lista %}<option value="{{k}}" {{'selected' if k|string==atual|string}}>{{v}}</option>{% endfor %}
+{% endmacro %}
+{% macro simples(lista,atual) %}
+<option value="">—</option>{% for valor in lista %}<option {{'selected' if valor==atual}}>{{valor}}</option>{% endfor %}
+{% endmacro %}
+{% block pagina %}
+{% if documento %}
+<a href="/historico">‹ Histórico geral</a>
+<h1>Linha do tempo · Documento {{documento.id}}</h1>
+{% if not documento.arquivado %}<a href="/?id={{documento.id}}">Abrir rascunho</a>{% endif %}
+{% if link %}
+{% for id in (link.venda_id,link.orcamento_id) if id and id!=documento.id %}<a href="/historico?doc={{id}}">Vínculo {{id}}</a>{% endfor %}
+{% if link.nota_id %}NF-e de origem · ID {{link.nota_id}}{% endif %}
+{% endif %}
+{% if origem %}<p>NFS-e de origem · ID {{origem}}</p>{% endif %}
+<section><h2>Versões preservadas</h2>
+{% for v in versoes %}
+<details><summary>Lote {{v.id}} · v{{v.versao}} · {{v.criada_em|brasilia}}</summary>
+<p>{{v.dados.data}} · {{v.dados.nome}} · {{v.dados.endereco}} · {{v.dados.total|centavos}}</p>
+<p class="multilinha">{{v.dados.descricao or ''}}</p>
+{% for i in v.dados.itens %}<p>{{i.quantidade}} × {{i.descricao}} · {{i.total|centavos}}</p>{% endfor %}
+{% for chave,a in v.linhas.items() if a %}
+<p>{{chave}}
+{% for ext in ['docx','pdf','txt' if documento.tipo=='ORC_SERVICO' else 'csv'] if (ext!='pdf' or a.hash_pdf) and (chave=='classico' or ext in ['docx','pdf']) %}
+<button data-download="/versoes/{{a.id}}/baixar/{{ext}}">{{ext|upper}}</button>
+{% endfor %}</p>{% endfor %}
+{% if v.prontos %}<button data-download="/lotes/{{v.id}}/zip">ZIP · disponíveis</button>{% endif %}
+{% for a in v.anexos %}<button data-download="/lotes/{{v.id}}/anexos/{{a.id}}/baixar">{{a.nome}}</button>{% endfor %}
+</details>{% else %}Sem exportações.{% endfor %}</section>
+<section><h2>Eventos · Brasília</h2>
+{% for e in eventos|reverse %}<details class="linha"><summary>{{e.instante|brasilia}} · {{e.tipo}} · {{e.autor or 'Local'}}</summary>
+<p class="multilinha">{{e.antes}} → {{e.depois}}</p></details>{% endfor %}</section>
+{% else %}
+<div class="barra"><h1>Histórico</h1><a href="/configuracoes">Verificar arquivos</a></div>
+<section><details id="importacaoLote"><summary>Importar XMLs de venda e serviço</summary>
+<p>Até 30 arquivos por vez, 4 MiB cada. Confira antes de gravar. Não serão criados orçamentos.</p>
+<input type="file" id="loteXML" multiple accept=".xml">
+<label><input type="checkbox" id="preservar" checked> Arquivar os bytes originais</label>
+<div id="previaLote" class="multilinha" role="status"></div>
+<button id="confirmarLote" disabled>Confirmar importação</button>
+<a href="/historico">Atualizar histórico</a></details></section>
+<section><form id="filtros"><div class="grade">
+<label>Nome ou designação<input name="q" value="{{f.q}}"></label>
+<label>Escola<select name="escola_id"><option value="">Todas</option>{% for id,e in escolas.items() %}<option value="{{id}}" {{'selected' if f.escola_id==id|string}}>{{e[1]}} · {{e[0]}}</option>{% endfor %}</select></label>
+<label>Cliente<select name="cliente_id">{{opcoes(clientes.items(),f.cliente_id)}}</select></label>
+<label>De<input type="date" name="inicio" value="{{f.inicio}}"></label>
+<label>Até<input type="date" name="fim" value="{{f.fim}}"></label>
+<label>Número<input name="numero" value="{{f.numero}}"></label>
+<label>Modalidade<select name="modalidade">{{simples(modos,f.modalidade)}}</select></label>
+<label>Tipo<select name="tipo">{{opcoes([('venda','Venda importada'),('servico','Serviço importado'),('NFE','NF-e local'),('ORC_VENDA','Orçamento de venda'),('ORC_SERVICO','Orçamento de serviço')],f.tipo)}}</select></label>
+<label>Situação<select name="situacao">{{simples(situacoes+('Rascunho','Arquivado'),f.situacao)}}</select></label>
+</div>
+<label><input type="checkbox" name="livre" {{'checked' if f.livre}}> Sem escola vinculada</label>
+<button class="principal">Pesquisar</button> <a href="/historico">Limpar</a></form></section>
+<section><h2>Valores declarados nos XMLs</h2>
+<p>Sem verificação fiscal atual. Excluídos rascunhos, orçamentos, cancelamentos e substituições registrados. Alerta de semelhança · {{dias}} dias.</p>
+{% for grupo,total in totais.items() %}<p>{{grupo|join(' · ')}} · <b>{{total|centavos}}</b></p>{% else %}Sem valores para somar.{% endfor %}
+<details><summary>Últimas vendas e produtos fornecidos</summary>
+{% for x in ultimas %}<p>{{x.data}} · NF-e {{x.numero}} · {{x.cliente}} · {{x.valor|centavos}}</p>{% endfor %}
+{% for nome,qtd in produtos.items() %}<p>{{nome}} · {{qtd}} un.</p>{% endfor %}</details></section>
+<h2>{{quantidade}} registros · página {{pagina}}</h2>
+{% for x in linhas %}
+<section class="registro"><div class="barra"><strong>{{x.tipo}} · {{x.numero}} · {{x.data or 'Sem data'}} · {{x.situacao}}</strong><b>{{x.valor|centavos}}</b></div>
+<p>{{x.designacao}} {{x.escola or 'Sem escola'}} · {{x.cliente or 'Sem cliente'}} · {{x.modalidade or 'Modalidade pendente'}}</p>
+{% if x.tipo in ('venda','servico') %}
+<div class="multilinha">{{x.data_origem}} · {{'Vínculo revisado' if x.confirmada else 'Vínculos sugeridos'}} · {{'Original preservado · '+x.hash if x.hash else 'Dados importados · original ausente'}}</div>
+{% if x.hash %}<button data-download="/acervo/{{x.tipo}}/{{x.id}}/baixar">Baixar XML</button>
+{% else %}<label>Associar original compatível<input data-associar="{{x.tipo}}&id={{x.id}}" type="file" accept=".xml"></label>{% endif %}
+{% for id in x.vinculos %}<a class="botao" href="/historico?doc={{id}}">Orçamento {{id}}</a>{% endfor %}
+<details><summary>Detalhes e vínculos · ID {{x.id}}</summary>
+<p>{{x.descricao}}</p>
+{% for item in x.itens %}<p>{{item.quantidade}} × {{item.descricao}} · R$ {{item.subtotal}}</p>{% endfor %}
+<form data-resolver="/acervo/{{x.tipo}}/{{x.id}}/resolver"><div class="grade">
+<label>Escola<select name="escola_id"><option value="">Sem escola</option>{% for id,e in escolas.items() %}<option value="{{id}}" {{'selected' if id==x.escola_id}}>{{e[1]}} · {{e[0]}}</option>{% endfor %}</select></label>
+<label>Cliente<select name="cliente_id">{{opcoes(clientes.items(),x.cliente_id)}}</select></label>
+<label>Modalidade<select name="modalidade">{{simples(modos,x.modalidade)}}</select></label>
+<label>Situação declarada<select name="situacao">{% for s in situacoes %}<option {{'selected' if s==x.situacao}}>{{s}}</option>{% endfor %}</select></label>
+<label>Referência da comprovação<input name="evidencia" value="{{x.evidencia}}"></label></div>
+<button>Salvar revisão local</button></form></details>
+{% else %}<a class="botao" href="/historico?doc={{x.id}}">Linha do tempo · v{{x.versao}}</a>{% endif %}
+</section>{% endfor %}
+{% if pagina>1 %}<a class="botao" href="{{request.url.include_query_params(pagina=pagina-1)}}">Anterior</a>{% endif %}
+{% if pagina*20<quantidade %}<a class="botao" href="{{request.url.include_query_params(pagina=pagina+1)}}">Próxima</a>{% endif %}
+{% endif %}
+{% endblock %}

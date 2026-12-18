@@ -1,37 +1,77 @@
-# JCX local • etapa 4.1
+# JCX local • etapa 6
 
 Interface local para notas fiscais em rascunho, orçamentos de venda e serviço,
-cadastros, conferência e exportação de orçamentos de venda JCX em DOCX e PDF. A prévia imprimível não tem validade fiscal.
+cadastros, conferência e exportação de orçamentos JCX em DOCX e PDF. A prévia imprimível não tem validade fiscal.
 O leitor da etapa 1 continua independente do banco e da interface.
 
-## Início rápido no Debian
+## Histórico e preservação
 
-Na raiz do projeto, use Python 3.11 ou superior e o ambiente virtual existente.
-Em instalação limpa, crie o ambiente uma vez com `python3 -m venv .venv`.
-O PDF requer LibreOffice Writer local. No Debian, se necessário, instale com
-`sudo apt install libreoffice-writer fonts-liberation2`. A dependência
-python-docx consta do requirements.txt. O modelo original fica fora do Git.
+Abra [Histórico](http://127.0.0.1:8060/historico) ou use a ficha da escola.
+Selecione até 30 XMLs locais de até 4 MiB cada. Confira a prévia, marque a
+preservação se quiser guardar os bytes originais e confirme. Cada arquivo
+é independente. Revise conflitos e vínculos pendentes. Uma nota importada
+pode ter apenas dados extraídos. Para completar o acervo, selecione o XML
+compatível na linha correspondente. Importar em lote não cria orçamentos.
+
+Consulte eventos e versões pelo documento. Os totais mostram valores declarados
+nas notas importadas, sem consulta fiscal. A conferência compara vendas recentes
+do mesmo cliente e escola por descrição, quantidade e preço, inclusive repetições.
+O padrão é de 30 dias anteriores até hoje em Brasília. Ajuste
+`JCX_DIAS_SEMELHANTES` entre 1 e 3650 e reinicie. Confirme uma venda distinta
+após conferir o aviso. Alterar os dados pode exigir nova confirmação.
+
+Em [Configurações](http://127.0.0.1:8060/configuracoes), confira os arquivos,
+faça uma cópia manual ou ative a rotina diária. Consulte o
+[relatório da etapa 6](docs/RELATORIO_ETAPA_6.md) para reproduzir os testes.
+
+## Iniciar ou retomar a demonstração da etapa 6
+
+No Debian com Python 3.11 ou superior e LibreOffice Writer, use o ambiente
+virtual do projeto. Para instalação limpa, execute `python3 -m venv .venv`
+e `.venv/bin/python -m pip install -r requirements.txt`. Instale o conversor
+com `sudo apt install libreoffice-writer fonts-liberation2` se necessário.
+
+Na raiz do projeto, com a porta 8060 livre, execute os comandos abaixo.
+Reutilize estes caminhos após reiniciar o computador.
 
 ```sh
 source .venv/bin/activate
-python -m pip install -r requirements.txt
 umask 077
-PASTA="$(mktemp -d)"
-export JCX_BANCO="$PASTA/jcx.sqlite3"
-export JCX_EXPORTACOES="$PASTA/exportacoes"
-export JCX_TEMPLATE_VENDA="$PWD/../leitor-xml/template-venda/JCX.docx"
-echo "$PASTA"
+export JCX_BANCO="$PWD/privado/demo-etapa6/jcx.sqlite3"
+export JCX_EXPORTACOES="$PWD/privado/demo-etapa6/exportacoes"
+export JCX_ORIGINAIS="$PWD/privado/demo-etapa6/originais"
+export JCX_BACKUPS="$HOME/Backups/JCX-etapa6"
+unset JCX_OFFLINE
 alembic upgrade head
-uvicorn jcx.web:criar_app --factory --host 127.0.0.1 --port 8043 --no-access-log --no-proxy-headers
+uvicorn jcx.web:criar_app --factory --host 127.0.0.1 --port 8060 --no-access-log --no-proxy-headers
 ```
 
-Abra [http://127.0.0.1:8043/](http://127.0.0.1:8043/) no próprio computador.
-Use somente dados fictícios. Pare com Ctrl+C. Para reabrir a mesma base, execute
-apenas o comando do Uvicorn no mesmo terminal, ou exporte de novo o caminho anterior.
-Consulte o caminho com `echo "$JCX_BANCO"`. Cada execução de `mktemp -d` cria outro
-diretório. Arquivos temporários podem ser removidos pelo sistema. Para conservar
-uma base de desenvolvimento, escolha um caminho novo dentro de `privado/`.
-Sem a variável, o padrão é `privado/jcx.sqlite3`. Evite usar a base normal em testes.
+Acesse [Orçamentos](http://127.0.0.1:8060/?area=orcamentos). Ctrl+C encerra
+o servidor. Use dados fictícios. Esta base é separada da instalação anterior.
+Antes de migrar outra instalação, siga o [guia de backup e restauração](docs/BACKUP_E_RESTAURACAO.md). A demonstração
+permite consultas de CNPJ e CEP. A pesquisa local continua disponível.
+
+## Orçamento de serviço
+
+1. Crie em branco ou escolha **Abrir XML de NFS-e** ou **Escolher NFS-e do sistema**.
+   Confira a prévia antes de importar. Apenas o padrão nacional com DPS interna
+   é reconhecido. Para outros leiautes use a entrada manual.
+2. Confira o tomador e o local do serviço. Selecione escola ou cliente ou
+   informe nome e endereço avulsos. Use o valor aprovado. A sugestão vem de
+   vServ. Base de cálculo e líquido são apenas referências. Sem sugestão,
+   preencha o valor. A data do orçamento deve estar entre a criação e hoje.
+3. Edite descrição e observações e aguarde **Salvo**. Em **Revisar e exportar**,
+   confirme a proposta e escolha **Baixar TXT** ou **Gerar DOCX e PDF**.
+   O TXT em UTF-8 contém cliente, endereço, escola, descrição, valor, observações
+   e referências da nota, quando disponíveis. Guarde-o em local privado.
+4. Em **Versões**, recupere o TXT ou documentos da versão escolhida. O ZIP
+   inclui DOCX e/ou PDF e os anexos marcados. O TXT é um download separado.
+
+O modelo exclusivo é `../leitor-xml/template-servico/JCX.docx`. Configure
+`JCX_TEMPLATE_SERVICO` com o caminho do DOCX original se necessário.
+A conferência verifica a presença do modelo mesmo para o TXT direto.
+Não há emissão ou transmissão fiscal. Consulte o
+[relatório da etapa 5](docs/RELATORIO_ETAPA_5.md).
 
 ## Orçamentos de venda • etapa 4.1
 

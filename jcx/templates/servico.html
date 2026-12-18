@@ -1,0 +1,21 @@
+<section id="servico">
+<div class="barra"><h2>Serviço</h2><span>Validade de 15 dias · JCX</span></div>
+{% if d.nfse %}
+{% set n=d.nfse %}
+<details open><summary>NFS-e {{n.numero}} · {{n.prestador.nome}} · Designação {{n.designacao or 'não identificada'}}</summary>
+<p>Tomador original · {{n.tomador.nome}} · {{n.tomador.endereco}}</p>
+<p>Emissão da nota {{n.emissao or 'não informada'}} · Processamento {{n.processamento or '—'}} · Emissão da DPS {{n.emissao_dps or '—'}} · Competência {{n.competencia or '—'}}</p>
+<p>Serviço original (vServ) {{d.valor_original|real}} {% for k,v in n.valores.items() %} · {{k}} {{v}}{% endfor %}</p>
+<strong>Descrição original</strong><p class="multilinha">{{n.descricao}}</p>
+{% for aviso in n.avisos %}<p class="aviso">{{aviso}}</p>{% endfor %}
+</details>
+{% endif %}
+<p>Deixe o nome e o endereço em branco para usar a escola selecionada ou, na ausência dela, o cliente. Os campos abaixo substituem esses dados apenas nesta proposta e são limpos ao trocar o vínculo.</p>
+<div class="grade">
+<label>Nome no orçamento<input data-servico="nome" value="{{d.servico.nome}}"></label>
+<label>Endereço do serviço<input data-servico="endereco" value="{{d.servico.endereco}}"></label>
+<label>Data do orçamento<input type="date" min="{{orc.data}}" data-servico="data" value="{{d.servico.data}}"></label>
+<label>Valor do serviço (R$)<input inputmode="decimal" data-servico="valor" value="{{d.servico.valor}}" placeholder="1.500,00"></label>
+</div>
+<label>Descrição do serviço<textarea rows="7" data-servico="descricao">{{d.servico.descricao}}</textarea></label>
+</section>

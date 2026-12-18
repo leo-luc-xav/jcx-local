@@ -72,7 +72,7 @@ def gerar(engine, numero, layout):
                     if layout not in MODELOS:
                         raise ValueError("Modelo histórico indisponível para novas gerações.")
                     dados = lote["dados"]
-                    modelo = documentos.modelo()
+                    modelo = documentos.modelo(bool(dados.get("servico")))
                     if exp.resumo(modelo)!=dados["modelo_sha256"]:
                         raise ValueError("Restaure o modelo desta conferência ou faça nova revisão.")
                     id = exp.persistir(db,dados,modelo,chave(lote,layout),layout)
@@ -86,6 +86,8 @@ def gerar(engine, numero, layout):
 def nome(dados):
     unidade = re.sub("[^a-zA-Z0-9]+","-",chave_busca(dados["nome"]))[:48].strip("-")
     empresa = dados.get("modelo","JCX") if "layout" in dados else "JCX"
+    if dados.get("servico"):
+        empresa = "JCX-Servico"
     return f'{empresa}-{dados["orcamento"]}-v{dados["versao"]}-{dados["data"]}-{unidade}'
 
 

@@ -1,3 +1,4 @@
+{% if d.tipo=="ORC_SERVICO" %}{% include "servico.html" %}{% else %}
 <section>
 <div class="barra"><h2>{{'Serviços' if d.tipo=='ORC_SERVICO' else 'Produtos'}}</h2>
 {% if d.tipo!='ORC_SERVICO' %}<button id="importar">Importar Excel, CSV ou colar</button>{% endif %}</div>
@@ -7,4 +8,5 @@
 <script type="application/json" id="dados">{{d.itens|tojson}}</script>
 <button id="inserir">＋ Adicionar linha</button>
 </section>
-<footer><div class="barra"><strong id="total"></strong>{% if d.tipo=="NFE" %}<button id="ajustar">Ajustar ao valor total</button>{% endif %}<span id="rodapeStatus">Salvo</span><div id="acoes">{% if orc %}<button id="historico">Versões ({{orc.versoes|length}})</button> <button class="principal" id="exportar">Revisar e exportar</button>{% endif %}{% if d.tipo=="NFE" %}<button id="desfazer">Desfazer ajuste</button> <button class="principal" id="conferir">Conferir e visualizar</button>{% endif %}</div></div></footer>
+{% endif %}
+<footer><div class="barra"><strong id="total">{% if d.servico %}{{d.valor_servico|real}}{% endif %}</strong>{% if d.tipo=="NFE" %}<button id="ajustar">Ajustar ao valor total</button>{% endif %}<span id="rodapeStatus">Salvo</span><div id="acoes">{% if orc %}<button id="historico">Versões ({{orc.versoes|length}})</button> <button class="principal" id="exportar">Revisar e exportar</button>{% endif %}{% if d.tipo=="NFE" %}<button id="desfazer">Desfazer ajuste</button> <button class="principal" id="conferir">Conferir e visualizar</button>{% endif %}</div></div></footer>

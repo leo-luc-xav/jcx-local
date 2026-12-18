@@ -1,4 +1,5 @@
 <h1>Cadastros</h1>
+{% if ficha=="escola" and registro.id %}<a class="botao" href="/historico?escola_id={{registro.id}}">Histórico da escola</a>{% endif %}
 <div class="abas">{% for key,t in [('cliente','Clientes'),('escola','Escolas'),('empresa','Empresa')] %}
 <a class="botao {{'principal' if ficha==key}}" href="/?area=cadastros&ficha={{key}}">{{t}}</a>{% endfor %}</div>
 <div class="colunas">

@@ -152,3 +152,66 @@ futuras, gere uma revisão em base de desenvolvimento com `alembic revision
 --autogenerate -m descricao`, revise restrições e triggers manualmente e teste
 em base isolada. `alembic check` compara metadados, sem verificar os triggers.
 O downgrade inicial remove as tabelas e não deve ser executado em dados de uso.
+
+## Revisão 0005 · Serviços
+
+```mermaid
+erDiagram
+    documento ||--o| servico : detalha
+    nfse o|--o{ servico : origina
+    documento ||--o{ lote : agrupa
+    documento ||--o{ exportacao : preserva
+    lote ||--o{ anexo : inclui
+```
+
+- nfse armazena id inteiro, referencia única indexada, resumo JSON e
+  importada_em. A referência usa o Id nacional ou um hash do resumo.
+  O mesmo identificador com dados divergentes exige conferência.
+  A importação guarda os campos extraídos e a descrição original.
+- servico usa documento_id como chave primária e estrangeira e nfse_id
+  opcional como chave estrangeira. Nome, endereco, descricao e data ISO
+  aceitam texto vazio durante a edição. Valor é inteiro positivo em centavos
+  ou nulo. Os campos gerais e observações ficam em documento.
+- O salvamento é transacional com a versão de documento e HIS-01.
+  O evento contém versões e valores, sem texto livre. A exportação congela
+  os cadastros, a origem e o conteúdo para DOCX, PDF e TXT. O download
+  direto do TXT registra evento sem criar uma exportação.
+- A revisão mantém itens existentes. Para serviço antigo sem ficha, o
+  editor recupera descrições e soma subtotais completos. A primeira edição
+  dos campos específicos cria a ficha separada. Confira o resultado antes
+  de exportar. O downgrade removeria as tabelas novas e seus dados.
+
+## Revisão 0006 • Acervo
+
+A revisão acrescenta duas tabelas sem reescrever as projeções JSON em
+`nota_local` e `nfse`. Cada uma tem PK inteira `id` e FKs únicas
+`venda_id → nota_local.id` e `servico_id → nfse.id`. Um CHECK exige
+exatamente uma dessas referências. Cada nota admite zero ou um original e
+zero ou uma classificação, independentemente.
+
+```mermaid
+erDiagram
+    nota_local |o--o| original : venda
+    nfse |o--o| original : servico
+    nota_local |o--o| classificacao : venda
+    nfse |o--o| classificacao : servico
+    cliente |o--o{ classificacao : cliente
+    escola |o--o{ classificacao : escola
+```
+
+- `original` guarda `arquivado_em` e `sha256` único. O nome do arquivo é
+  derivado do hash sob JCX_ORIGINAIS. O arquivo precede o commit. Uma
+  interrupção pode deixar um órfão que a conferência aponta sem remover.
+- `classificacao` guarda FKs opcionais escola_id e cliente_id, modalidade,
+  situacao, evidencia e atualizado_em. A revisão manual prevalece sobre sugestões
+  por designação e documento. Cancelamento ou substituição exige evidência.
+  A classificação local não modifica o XML nem as versões.
+- Os índices únicos das referências protegem a importação concorrente.
+  NF-e usa chave com dígito válido e NFS-e combina prestador e identificador.
+  Sem identidade forte, o hash dos bytes distingue entradas e projeções
+  semelhantes exigem revisão. Referências legadas permanecem consultáveis.
+- A consulta agrupa centavos declarados por ano, designação, modalidade e tipo
+  antes da paginação de 20 linhas. Conta a projeção uma vez, independentemente
+  de vínculos, versões e arquivos. Exclui canceladas e substituídas conhecidas.
+  Datas antigas sem hora mantêm o dia salvo. A confirmação de venda distinta
+  fica em evento com assinatura da conferência e das coincidências.

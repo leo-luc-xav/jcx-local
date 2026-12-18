@@ -138,3 +138,31 @@ anexo = Table(
     Column("conteudo", LargeBinary, nullable=False),
     UniqueConstraint("lote_id", "sha256"),
 )
+
+nfse = Table("nfse", metadata, identificador(),
+    Column("referencia", String, unique=True, nullable=False),
+    Column("resumo", JSON, nullable=False),
+    Column("importada_em", DateTime, nullable=False))
+
+servico = Table("servico", metadata,
+    Column("documento_id", ForeignKey("documento.id"), primary_key=True),
+    Column("nfse_id", ForeignKey("nfse.id")),
+    *campos("nome endereco descricao data", True),
+    Column("valor", Integer),
+    CheckConstraint("valor IS NULL OR valor > 0"))
+
+def referencia_nota():
+    return (Column("venda_id",ForeignKey("nota_local.id"),unique=True),
+            Column("servico_id",ForeignKey("nfse.id"),unique=True),
+            CheckConstraint("(venda_id IS NULL) != (servico_id IS NULL)"))
+
+
+original = Table("original",metadata,identificador(),*referencia_nota(),
+    Column("sha256",String,nullable=False,unique=True),
+    Column("arquivado_em",DateTime,nullable=False))
+
+classificacao = Table("classificacao",metadata,identificador(),*referencia_nota(),
+    Column("escola_id",ForeignKey("escola.id")),
+    Column("cliente_id",ForeignKey("cliente.id")),
+    *campos("modalidade situacao evidencia"),
+    Column("atualizado_em",DateTime,nullable=False))

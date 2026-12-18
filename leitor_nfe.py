@@ -4,6 +4,7 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from decimal import Decimal, localcontext
 
 
@@ -129,7 +130,10 @@ def _extrair(raiz):
 
     emissao = (info.findtext("ide/dhEmi") or info.findtext("ide/dEmi") or "").strip()
     try:
-        data = datetime.fromisoformat(emissao).date()
+        instante = datetime.fromisoformat(emissao)
+        if instante.tzinfo:
+            instante = instante.astimezone(ZoneInfo("America/Sao_Paulo"))
+        data = instante.date()
     except ValueError:
         raise ValueError("Data de emissão inválida ou ausente") from None
     chave = info.get("Id", "").removeprefix("NFe") or raiz.findtext("protNFe/infProt/chNFe", "").strip()

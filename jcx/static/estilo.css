@@ -141,3 +141,7 @@ main{padding-bottom:155px}
 #arquivos [data-falta] {color:#91451b}
 #versoes [role=status],#revisao [role=status] {color:#16685d;font-weight:600}
 #arquivos .barra label {overflow-wrap:anywhere;min-width:0}
+.multilinha {white-space:pre-wrap;overflow-wrap:anywhere}
+#servico details {margin:1rem 0;overflow-wrap:anywhere}
+#listaNfse button {display:block;margin:.5rem 0}
+summary {cursor:pointer} .registro details {margin-top:.8rem} #previaLote {max-height:45vh;overflow:auto}

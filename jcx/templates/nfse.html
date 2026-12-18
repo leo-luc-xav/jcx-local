@@ -1,0 +1,15 @@
+<section class="entradas">
+<h2>Novo orçamento de serviço</h2>
+<div class="abas">
+<button data-novo="ORC_SERVICO">Criar em branco</button>
+<button id="abrirNfse">Abrir XML de NFS-e</button>
+<button id="buscarNfse">Escolher NFS-e do sistema</button>
+</div></section>
+<dialog id="leituraServico">
+<div class="barra"><h2>NFS-e · Leitura local</h2><button data-fechar>Fechar</button></div>
+<label>Importar XML nacional<input type="file" accept=".xml" id="arquivoNfse"></label>
+<label><input type="checkbox" id="guardarNfse"> Preservar XML original na confirmação</label>
+<div id="listaNfse"></div><p role="alert"></p>
+<p class="multilinha" id="previaNfse"></p>
+<button class="principal" id="usarNfse" disabled>Confirmar e criar orçamento</button>
+</dialog>

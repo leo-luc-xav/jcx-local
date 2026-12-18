@@ -16,6 +16,7 @@ from tests.test_orcamentos import xml
 
 def validar(pasta):
     os.environ.update(JCX_BANCO=str(pasta/"teste.db"),JCX_EXPORTACOES=str(pasta/"saida"),JCX_OFFLINE="1")
+    os.environ.update(JCX_ORIGINAIS=str(pasta/"xml"),JCX_BACKUPS=str(pasta/"backups"))
     engine = banco.conectar()
     banco.migrar(engine)
     with engine.begin() as db:
@@ -36,7 +37,7 @@ def validar(pasta):
                 continue
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
-            p = browser.new_page(viewport={"width":1366,"height":768})
+            p = browser.new_context(viewport={"width":1366,"height":768}).new_page()
             p.on("pageerror",lambda e:print(e,flush=True))
             p.goto(url+"?id="+str(id))
             p.set_default_timeout(15000)
@@ -83,11 +84,16 @@ def validar(pasta):
             with ZipFile(baixar("[data-zip]")) as z:
                 assert z.namelist()==["Anexos externos/1-Exemplo.docx"]
             assert baixar('[data-baixar-original="1"]').read_bytes()==original.read_bytes()
+            from scripts.validar_servico import validar as validar_servico
+            validar_servico(p,url)
+            from scripts import validar_historico
+            validar_historico.validar(p,url,pasta)
             browser.close()
             print("Chromium, DOCX, PDF e ZIP conferidos.")
     finally:
         servidor.terminate()
         servidor.wait()
+    validar_historico.recuperar(pasta)
 
 
 if __name__=="__main__":

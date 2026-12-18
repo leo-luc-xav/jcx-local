@@ -5,13 +5,13 @@
 <label>Endereço para o orçamento<input id="ruaOrc" required></label>
 <button id="atualizarOrc">Conferir dados avulsos</button></div>
 <div id="destinoOrc" class="aviso"></div>
-<div class="tabela"><table><thead><tr><th>Código</th><th>Descrição</th><th>Qtd.</th><th>Unitário</th><th>Subtotal</th></tr></thead><tbody id="linhasOrc"></tbody></table></div>
+{% if d.servico %}<p class="multilinha" id="resumoServico"></p>{% endif %}<div class="tabela" {% if d.servico %}hidden{% endif %}><table><thead><tr><th>Código</th><th>Descrição</th><th>Qtd.</th><th>Unitário</th><th>Subtotal</th></tr></thead><tbody id="linhasOrc"></tbody></table></div>
 <h2 id="somaOrc"></h2>
 <div id="ressalvas"></div>
 <label><input type="checkbox" id="aprovado"> Confiro o destinatário, o endereço, os preços e os avisos desta versão.</label>
 <p role="alert"></p><p role="status"></p>
 <div class="barra"><button class="principal" id="gerar" disabled>Gerar DOCX e PDF</button>
-<button id="csvOrc" disabled>Baixar CSV</button></div>
+<button id="csvOrc" disabled>Baixar {{"TXT" if d.servico else "CSV"}}</button></div>
 </dialog>
 <dialog id="versoes">
 <div class="barra"><h2>Versões do orçamento</h2><button data-fechar>Fechar</button></div>
@@ -24,7 +24,7 @@
 {% for chave,a in v.linhas.items() %}
 <div class="barra linha" data-layout="{{chave}}" data-versao="{{a.id if a else ''}}">
 <b>{{orc.modelos.get(chave, 'Histórico · ' ~ chave)}}</b>
-{% if chave=="classico" and a %}<button data-arquivo="csv">Baixar CSV</button>{% endif %}
+{% if chave=="classico" and a %}<button data-arquivo="{{'txt' if d.servico else 'csv'}}">Baixar {{"TXT" if d.servico else "CSV"}}</button>{% endif %}
 {% if a %}<button data-arquivo="docx">Baixar DOCX</button>{% else %}<span>DOCX ausente</span>{% endif %}
 {% if a and a.hash_pdf %}<button data-arquivo="pdf">Baixar PDF</button>{% else %}<span data-falta {% if a or chave in orc.modelos %}data-retomar{% endif %}>PDF ausente</span>{% endif %}
 </div>

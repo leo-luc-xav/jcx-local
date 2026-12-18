@@ -71,8 +71,12 @@ async function salvar(){
             escola_manual:$("escola_manual").value,adicionais:$("adicionais").value};
         if(!$("cliente_id").disabled) data.cliente_id=+$("cliente_id").value||null;
         const linhas=all("#itens tr");
-        data.itens=linhas.map(lerLinha);
-        data.ordem=linhas.map(tr=>tr.dataset.id?Number(tr.dataset.id):null);
+        if($("servico")){
+            data.servico=Object.fromEntries(all("[data-servico]").map(el=>[el.dataset.servico,el.value]));
+        }else{
+            data.itens=linhas.map(lerLinha);
+            data.ordem=linhas.map(tr=>tr.dataset.id?Number(tr.dataset.id):null);
+        }
         data.selecionou=selecionou;
         const d=await post(rota("salvar"),data);
         versao=d.versao;
@@ -84,7 +88,8 @@ async function salvar(){
             $("info").textContent=d.informacoes;
             $("fiscal").textContent=endereco(d.cliente);
             $("escolar").textContent=endereco(d.escola);
-            atualizarTotais(d.itens);
+            if(d.servico)$("total").textContent=d.servico.valor?moeda(d.servico.valor.replace(",",".")):"Valor a informar";
+            else atualizarTotais(d.itens);
             status("Salvo");
         }
     }catch(e){
@@ -108,6 +113,9 @@ if(editor){
     for(const k of ["fiscal","escolar"]) $(k).textContent=$("end-"+k).content.textContent;
     editor.oninput=e=>{
         if(e.target.id==="modalidade") modalidade(true);
+        if($("servico") && ["modalidade","escola_id","cliente_id"].includes(e.target.id)){
+            for(const campo of all("[data-servico=nome],[data-servico=endereco]"))campo.value="";
+        }
         if(["modalidade","escola_id","cliente_id"].includes(e.target.id)){
             selecionou=true;
             if($("cliente_id").disabled) $("cliente_id").value="";
@@ -190,7 +198,7 @@ function desenhar(itens){
 function pronto(){
     if(pendente||gravando) throw new Error("Aguarde o salvamento ou corrija os campos antes de continuar.");
 }
-if(editor){
+if(editor && $("dados")){
     desenhar(JSON.parse($("dados").textContent));
     $("inserir").onclick=()=>{
         const tr=linha();$("itens").append(tr);numerar();tr.querySelector("textarea").focus();mudou();
@@ -340,6 +348,28 @@ if($("ajustar")){
                 a.onclick=()=>{$("checks").close();if(url.startsWith("#"))$(url.slice(1))?.focus();};
                 $(k).append(a);
             }
+        }
+        const painel=$("semelhantes");
+        painel.hidden=!d.alerta;
+        $("previa").hidden=!!d.alerta;
+        if(d.alerta){
+            painel.textContent="Mesmo cliente, escola quando aplicável, produtos, quantidades e preços.";
+            for(const x of d.similares){
+                const p=document.createElement("p");
+                p.textContent=(x.tipo==="NFE"?"Rascunho ":"NF-e ")+x.numero+" · "+x.data+" · "+moeda((BigInt(x.valor||0)/100n)+"."+String(x.valor||0).padStart(2,"0").slice(-2));
+                painel.append(p);
+            }
+            const confirmar=document.createElement("button");
+            confirmar.textContent="Confirmo que é uma venda distinta";
+            confirmar.onclick=async()=>{
+                confirmar.disabled=true;
+                try{
+                    pronto();
+                    await post("/distinta/"+editor.dataset.id,{alerta:d.alerta,versao,confirmar:true});
+                    painel.hidden=true;$("previa").hidden=false;
+                }catch(e){painel.textContent=e.message;}
+            };
+            painel.append(confirmar);
         }
         $("previa").href="/previa/"+editor.dataset.id+"/"+d.chave;
         $("checks").showModal();

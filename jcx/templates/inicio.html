@@ -3,11 +3,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf" content="{{csrf}}"><title>JCX Local · {{tipos[d.tipo] if d else 'Documentos'}}</title>
 <link rel="stylesheet" href="/static/estilo.css"><script defer src="/static/ordem.js"></script><script defer src="/static/app.js"></script>
-<script defer src="/static/cadastros.js"></script><script defer src="/static/buscas.js"></script><script defer src="/static/orcamentos.js"></script></head><body>
+<script defer src="/static/cadastros.js"></script><script defer src="/static/buscas.js"></script><script defer src="/static/orcamentos.js"></script><script defer src="/static/historico.js"></script></head><body>
 <header><nav><a class="marca" href="/">JCX <small>LOCAL</small></a>
 {% for chave, titulo in [('notas','Notas fiscais'),('orcamentos','Orçamentos'),('cadastros','Cadastros')] %}
 <a class="{{'ativo' if area==chave}}" href="/?area={{chave}}">{{titulo}}</a>
-{% endfor %}<span class="local">● &nbsp; Ambiente local</span></nav></header>
+{% endfor %}<a href="/historico">Histórico</a><a href="/configuracoes">Backup</a><span class="local">● &nbsp; Ambiente local</span></nav></header>
 <main>
 {% if area=='cadastros' %}{% include 'cadastros.html' %}
 {% elif d %}{% include 'editor.html' %}
@@ -27,6 +27,7 @@
 <button id="acervo">Escolher nota do sistema</button></div>
 </section>
 {% include "notas.html" %}
+{% include "nfse.html" %}
 {% endif %}
 <section>
 {% if area=="notas" %}

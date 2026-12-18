@@ -106,12 +106,20 @@ O ZIP original, externo a este repositório, contém app.py, requirements.txt, s
 | Função ou recurso | Aproveitamento e correções |
 | --- | --- |
 | extrair_dados_venda | Aproveitar o tratamento de um ou vários itens. Conservar a designação de sete dígitos, o código completo, NCM, unidade, chave e destinatário. Atualmente remove a designação, reduz o código aos quatro últimos caracteres e deixa um ponto solto no endereço. |
-| extrair_dados_servico | Aproveitar a leitura da descrição e da escola. Revisar a dependência de vBC como valor do serviço e da data da DPS. Validar com XML real. Preservar descrição quando faltar o marcador da escola. |
+| extrair_dados_servico | Aproveitar a leitura da descrição e da escola. Sugerir vServ e separar vBC, líquido, data da DPS e data do orçamento. Validar com XML real. Preservar descrição quando faltar o marcador da escola. |
 | Leitura do XML | A interface identifica raízes que os extratores não cobrem. Normalizar nfeProc/NFe e NFSe/infNFSe, tratar ausências e informar formatos incompatíveis. |
 | safe_float | Substituir por decimal exato, validar vírgula brasileira, inteiros positivos e campos vazios. Não converter erros em zeros silenciosamente. |
 | gerar_tabela_docx | Os três modelos de venda têm uma segunda tabela com cinco colunas. Validar a estrutura antes de inserir código, descrição, quantidade, preço e subtotal. Corrigir moeda duplicada e testar paginação com 50 itens. |
-| salvar_orcamentos | Extrair a renderização de serviços via docxtpl, sem dependência de componentes visuais. Aplicar a organização de pastas aprovada e evitar sobrescritas de orçamentos avulsos. |
+| salvar_orcamentos | Reutilizar a renderização de serviços via python-docx, sem dependência de componentes visuais. Aplicar a organização de pastas aprovada e evitar sobrescritas de orçamentos avulsos. |
 | conversao_pdf_segura | Reutilizar a chamada local ao LibreOffice ou soffice, com retorno de erro independente do Streamlit. Verificar se o PDF existe, tem conteúdo e é da execução atual. Preservar o DOCX se houver falha. |
+
+### Serviço na etapa 5
+
+O orçamento usa apenas o modelo JCX de serviço, com descrição multilinha e
+valor em centavos, sem produto obrigatório. Permitir TXT do cliente e do
+serviço na conferência e no histórico, além de DOCX, PDF e ZIP. Manter
+o tomador separado do local do serviço e as datas da NFS-e e DPS separadas
+da data efetiva da proposta. Não emitir NFS-e.
 
 ### Modelos e integridade
 

@@ -23,7 +23,8 @@ Sugestão de arquitetura para uso individual no Debian: núcleo Python, SQLite, 
 - Etapa 4 implementada e testada. A revisão 0002 inclui acervo individual de NF-e, vínculo com rascunho de venda e versões de orçamentos de mercadorias com DOCX e PDF JCX. A validação incluiu o navegador, LibreOffice e inspeção das páginas com 50 produtos. Veja o [relatório da etapa 4](RELATORIO_ETAPA_4.md).
 - Etapa 4.1 com geração exclusiva JCX e download CSV na conferência e nas versões. Permanecem DOCX, PDF, ZIP, anexos externos e histórico. Veja o [relatório da etapa 4.1](RELATORIO_ETAPA_4_1.md).
 
-- Etapas 5 a 8 pendentes. Os orçamentos de serviço permanecem em rascunho. A conferência fiscal, o envio e a busca de vendas semelhantes continuam nas etapas previstas.
+- Etapa 5 implementada com entrada manual, NFS-e nacional, histórico, DOCX, PDF, TXT e ZIP JCX. Consulte o [relatório da etapa 5](RELATORIO_ETAPA_5.md).
+- Etapa 6 implementada. Acervo com originais opcionais, histórico por escola, HIS-01, NF-10 com janela inicial de 30 dias e backup verificável. Veja o [relatório](RELATORIO_ETAPA_6.md). Etapas 7 e 8 pendentes.
 
 ## Conferência e histórico • versão 0.8
 
