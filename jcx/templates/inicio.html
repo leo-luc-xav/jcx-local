@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf" content="{{csrf}}"><title>JCX Local · {{tipos[d.tipo] if d else 'Documentos'}}</title>
 <link rel="stylesheet" href="/static/estilo.css"><script defer src="/static/ordem.js"></script><script defer src="/static/app.js"></script>
-<script defer src="/static/cadastros.js"></script><script defer src="/static/buscas.js"></script></head><body>
+<script defer src="/static/cadastros.js"></script><script defer src="/static/buscas.js"></script><script defer src="/static/orcamentos.js"></script></head><body>
 <header><nav><a class="marca" href="/">JCX <small>LOCAL</small></a>
 {% for chave, titulo in [('notas','Notas fiscais'),('orcamentos','Orçamentos'),('cadastros','Cadastros')] %}
 <a class="{{'ativo' if area==chave}}" href="/?area={{chave}}">{{titulo}}</a>
@@ -16,6 +16,18 @@
 <div>{% if area=='notas' %}<button class="principal" data-novo="NFE">＋ Nova venda</button>
 {% else %}<button class="principal" data-novo="ORC_VENDA">＋ Orçamento de venda</button>
 <button data-novo="ORC_SERVICO">＋ Orçamento de serviço</button>{% endif %}</div></div>
+{% if area=="orcamentos" %}
+<section class="entradas">
+<h2>Novo orçamento de venda</h2>
+<div class="abas">
+<button data-entrada="manual">Criar do zero</button>
+<button data-entrada="planilha">Excel ou CSV</button>
+<button data-entrada="colar">Colar células</button>
+<button id="xml">Abrir XML de NF-e</button>
+<button id="acervo">Escolher nota do sistema</button></div>
+</section>
+{% include "notas.html" %}
+{% endif %}
 <section>
 {% if area=="notas" %}
 <div class="abas filtros">
@@ -34,4 +46,4 @@
 {% else %}<div class="vazio"><svg width="60" height="68" viewBox="0 0 60 68" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 3H38L52 17V64H9Z M38 3V18H52 M18 28H43 M18 38H43 M18 48H33"/></svg>
 <h2>Nenhum rascunho por aqui</h2><p>Comece {{'uma venda' if area=='notas' else 'um orçamento'}} para salvar e retomar seu trabalho neste computador.</p></div>{% endif %}</section>
 {% endif %}
-<p id="erro" role="alert"></p></main>{% if d %}{% include "importar.html" %}{% endif %}</body></html>
+<p id="erro" role="alert"></p></main>{% if d %}{% include "importar.html" %}{% if orc %}{% include "exportar.html" %}{% endif %}{% endif %}</body></html>

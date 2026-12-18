@@ -20,7 +20,10 @@ Sugestão de arquitetura para uso individual no Debian: núcleo Python, SQLite, 
 - Etapa 2 implementada e testada localmente. A revisão Alembic `0001` cria os cadastros, vínculos, rascunhos, itens, histórico inicial e cópias históricas. A duplicação cobre apenas rascunhos. A consulta técnica de eventos permite conferir HIS-01. Detalhes no [relatório da etapa 2](RELATORIO_ETAPA_2.md).
 - Etapa 3 implementada e validada em três blocos. A interface local integra os cadastros e o salvamento versionado. O editor aceita Excel, CSV e colagem. NF-05, NF-08, a parte local de NF-09 e os eventos de alteração de preços de HIS-01 foram exercitados. Consulte o [relatório da etapa 3](RELATORIO_ETAPA_3.md).
 - Etapa 3.1 implementada. Bloco A cobre 01–04 e 12 (CNPJ, CEP, escola vinculada, organização e PJ padrão). Bloco B cobre 05–11 e 13 (busca, fichas rápidas, listagens, Brasília, layout, produtos, ordem e filtros). Bloco C cobre regressão e navegador. As integrações foram simuladas na entrega inicial. Uma consulta pontual à Minha Receita foi validada na correção posterior. Consulte o [relatório da etapa 3.1](RELATORIO_ETAPA_3_1.md).
-- Etapas 4 a 8 pendentes. Os orçamentos permanecem em rascunho. A conferência fiscal, o envio e a busca de vendas semelhantes continuam nas etapas previstas.
+- Etapa 4 implementada e testada. A revisão 0002 inclui acervo individual de NF-e, vínculo com rascunho de venda e versões de orçamentos de mercadorias com DOCX e PDF JCX. A validação incluiu o navegador, LibreOffice e inspeção das páginas com 50 produtos. Veja o [relatório da etapa 4](RELATORIO_ETAPA_4.md).
+- Etapa 4.1 com geração exclusiva JCX e download CSV na conferência e nas versões. Permanecem DOCX, PDF, ZIP, anexos externos e histórico. Veja o [relatório da etapa 4.1](RELATORIO_ETAPA_4_1.md).
+
+- Etapas 5 a 8 pendentes. Os orçamentos de serviço permanecem em rascunho. A conferência fiscal, o envio e a busca de vendas semelhantes continuam nas etapas previstas.
 
 ## Conferência e histórico • versão 0.8
 

@@ -1,6 +1,22 @@
 <div class="barra"><div><a href="/?area={{area}}">‹ Rascunhos</a><h1>{{tipos[d.tipo]}} · ID {{d.id}}</h1></div>
 <div><strong id="status" role="status">Salvo</strong> <button id="tentar">Salvar agora</button> <button id="recarregar">Recarregar</button></div></div>
 <div id="editor" data-id="{{d.id}}" data-v="{{d.versao}}" data-tipo="{{d.tipo}}">
+{% if orc %}
+<section class="origem">
+<div class="barra"><b>Criado em {{orc.data.strftime('%d/%m/%Y')}} · Validade de 15 dias</b>
+{% if orc.arquivada %}<span>Venda vinculada arquivada · ID {{orc.venda_id}}</span>
+{% elif orc.venda_id %}<a href="/?id={{orc.venda_id}}">Ver venda vinculada · ID {{orc.venda_id}}</a>
+{% elif not orc.nota_id %}<button id="paraVenda">Criar rascunho de venda</button>{% endif %}</div>
+{% if orc.nota %}
+<details><summary>NF-e de origem {{orc.nota.numero}} · Total declarado R$ {{orc.nota.total|replace('.',',')}} · Leitura local</summary>
+<p>{{orc.nota.destinatario}} · {{orc.nota.endereco_fiscal}}</p>
+<p>{{orc.nota.escola}} {{orc.nota.designacao}} · {{orc.nota.endereco_escolar}}</p>
+{% for aviso in orc.nota.avisos %}<p class="falha">{{aviso}}</p>{% endfor %}
+<div class="tabela"><table><tr><th>Código</th><th>Descrição</th><th>Unidade</th><th>NCM</th><th>Quantidade</th><th>Preço original</th><th>Subtotal original</th></tr>
+{% for x in orc.nota.itens %}<tr>{% for k in ['codigo','descricao','unidade','ncm','quantidade','unitario','subtotal'] %}<td>{{x[k]}}</td>{% endfor %}</tr>{% endfor %}</table></div>
+</details>
+{% else %}<span>Sem nota de origem. Para escolher cliente sem escola, use Direta. Para avulso sem cadastro, informe os dados na revisão.</span>{% endif %}</section>
+{% endif %}
 <section><h2>Destinatário</h2><div class="grade">
 <label>Modalidade<select id="modalidade">
 {% for k,t in [('MUNICIPAL','Municipal'),('CEC','Federal / CEC'),('PF','Pessoa física'),('DIRETA','Direta / avulsa')] if k!='DIRETA' or d.tipo!='NFE' %}<option value="{{k}}" {{'selected' if d.modalidade==k}}>{{t}}</option>{% endfor %}</select></label>

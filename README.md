@@ -1,30 +1,95 @@
-# JCX local • etapa 3.1
+# JCX local • etapa 4.1
 
 Interface local para notas fiscais em rascunho, orçamentos de venda e serviço,
-cadastros e conferência. A prévia imprimível não tem validade fiscal.
+cadastros, conferência e exportação de orçamentos de venda JCX em DOCX e PDF. A prévia imprimível não tem validade fiscal.
 O leitor da etapa 1 continua independente do banco e da interface.
 
 ## Início rápido no Debian
 
 Na raiz do projeto, use Python 3.11 ou superior e o ambiente virtual existente.
 Em instalação limpa, crie o ambiente uma vez com `python3 -m venv .venv`.
+O PDF requer LibreOffice Writer local. No Debian, se necessário, instale com
+`sudo apt install libreoffice-writer fonts-liberation2`. A dependência
+python-docx consta do requirements.txt. O modelo original fica fora do Git.
 
 ```sh
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 umask 077
-export JCX_BANCO="$(mktemp -d)/jcx-etapa31.sqlite3"
+PASTA="$(mktemp -d)"
+export JCX_BANCO="$PASTA/jcx.sqlite3"
+export JCX_EXPORTACOES="$PASTA/exportacoes"
+export JCX_TEMPLATE_VENDA="$PWD/../leitor-xml/template-venda/JCX.docx"
+echo "$PASTA"
 alembic upgrade head
-uvicorn jcx.web:criar_app --factory --host 127.0.0.1 --port 8031 --no-access-log --no-proxy-headers
+uvicorn jcx.web:criar_app --factory --host 127.0.0.1 --port 8043 --no-access-log --no-proxy-headers
 ```
 
-Abra [http://127.0.0.1:8031/](http://127.0.0.1:8031/) no próprio computador.
+Abra [http://127.0.0.1:8043/](http://127.0.0.1:8043/) no próprio computador.
 Use somente dados fictícios. Pare com Ctrl+C. Para reabrir a mesma base, execute
 apenas o comando do Uvicorn no mesmo terminal, ou exporte de novo o caminho anterior.
 Consulte o caminho com `echo "$JCX_BANCO"`. Cada execução de `mktemp -d` cria outro
 diretório. Arquivos temporários podem ser removidos pelo sistema. Para conservar
 uma base de desenvolvimento, escolha um caminho novo dentro de `privado/`.
 Sem a variável, o padrão é `privado/jcx.sqlite3`. Evite usar a base normal em testes.
+
+## Orçamentos de venda • etapa 4.1
+
+1. Abra **Orçamentos** e escolha **Criar do zero**, **Excel ou CSV**,
+   **Colar células**, **Abrir XML de NF-e** ou **Escolher nota do sistema**.
+   Cada XML importado entra no acervo local como leitura individual. Confira
+   a origem, os avisos, as fichas sugeridas e os itens antes de criar a cópia.
+   A leitura não atesta autorização. Preserve o arquivo original.
+2. Revise os itens e os vínculos. Nome e endereço escolares têm prioridade.
+   Para cliente sem escola, escolha **Direta**. Sem cadastro, preencha os
+   dados avulsos na revisão e clique em **Conferir dados avulsos**. Esses
+   campos pertencem à versão gerada. Não criam uma ficha. NCM é opcional
+   no orçamento e exigido na conferência da venda.
+3. Aguarde **Salvo** e clique em **Revisar e exportar**. Confira endereço,
+   lista, preços, avisos e total. Marque a confirmação e clique em
+   **Gerar DOCX e PDF** ou **Baixar CSV**. A criação usa a data local do orçamento e validade
+   de 15 dias. Cada download é de uma versão específica.
+4. Acesse **Versões** para baixar de novo. Se o LibreOffice falhar, o DOCX
+   continua disponível. Use **Repetir somente as falhas** para o mesmo DOCX. Não
+   edite os arquivos gerenciados na pasta de exportação. Edite uma cópia.
+5. **Criar rascunho de venda** exige revisão fiscal posterior. O vínculo
+   existente é mostrado para evitar nova criação. Não há transmissão.
+
+O modelo padrão é `../leitor-xml/template-venda/JCX.docx`. Configure
+`JCX_TEMPLATE_VENDA` apenas com o modelo próprio de confiança. O cabeçalho
+impresso vem do modelo. A pasta padrão é `privado/exportacoes/`. Ao reiniciar
+mantenha tanto `JCX_BANCO` quanto `JCX_EXPORTACOES`. Guarde cópias de ambos.
+O servidor usa um único processo local. Antes de atualizar uma instalação
+existente, preserve cópias do banco e das exportações, pare o servidor e use
+`alembic upgrade head` com os caminhos dessa instalação. A migração 0003
+associa versões anteriores ao modelo original JCX, sem regravar documentos.
+
+### Documentos e pacotes
+
+O único modelo usado nas novas propostas é JCX.docx. Em **Revisar e exportar**,
+confirme os dados e clique em **Baixar CSV** para obter a planilha diretamente,
+sem gerar DOCX ou PDF. Em **Versões**, o mesmo botão exporta a cópia histórica
+da JCX, mesmo após alterações no rascunho.
+
+O CSV usa UTF-8 com BOM, ponto e vírgula, data DD/MM/AAAA e valores em reais
+com vírgula decimal. Cada linha repete os dados do orçamento e traz um produto
+na ordem original. Para calcular o total, some a coluna **Subtotal**.
+Ao importar no Excel, defina **Código** como texto para preservar zeros iniciais.
+
+As versões históricas continuam disponíveis no lote de origem. Se houver
+um DOCX histórico sem PDF, a conversão pode ser repetida a partir daquele
+arquivo. Modelos descontinuados não permitem criar novos DOCX.
+
+Em **Versões**, baixe cada formato ou escolha **Baixar todos (ZIP)**.
+O padrão inclui ambos os formatos. Também é possível escolher somente PDF
+ou somente DOCX. Em lote incompleto, use **Baixar disponíveis** ou repita
+as falhas. Mantenha a página aberta durante a geração. Se fechar, reabra
+o orçamento e retome em **Versões**.
+
+Em **Anexos externos**, anexe originais PDF ou DOCX de até 4 MiB cada.
+Os bytes ficam no banco local. Marque os desejados antes de baixar o ZIP
+(até dez por pacote). Trate os arquivos recebidos como conteúdo de terceiros.
+Veja o [relatório da etapa 4.1](docs/RELATORIO_ETAPA_4_1.md).
 
 ## Novidades da etapa 3.1
 

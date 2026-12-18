@@ -5,7 +5,7 @@ import secrets
 from pathlib import Path
 
 from fastapi import FastAPI, Request, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
@@ -15,6 +15,8 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from . import cadastros as c, modelos as m, rascunhos as r
 from . import ajuste, conferencia, consultas, importacao as imp
 from .banco import conectar
+from . import orcamentos as orc, exportacoes as exp, lotes
+from .listagem import brasilia
 from .listagem import listar
 from .validacoes import dinheiro, centavos
 
@@ -29,6 +31,7 @@ def real(valor):
 
 
 paginas.env.filters["real"] = real
+paginas.env.filters["brasilia"] = brasilia
 TIPOS = {"NFE": "Venda", "ORC_VENDA": "Orçamento de venda", "ORC_SERVICO": "Orçamento de serviço"}
 CAD = {"cliente": c.salvar_cliente, "escola": c.salvar_escola, "empresa": c.salvar_empresa}
 LIMITE = 4 * 1024 * 1024
@@ -133,6 +136,7 @@ def criar_app(engine=None):
                         origem = c.consultar(db, m.cliente, cec)
                         registro = consultas.proposta(origem)
             return paginas.TemplateResponse(request, "inicio.html", dict(
+                orc=orc.painel(db,d) if d and d["tipo"]=="ORC_VENDA" else None,
                 vinculo=vinculo, origem=origem, situacao=situacao,
                 csrf=token, area=area, ficha=ficha, registros=registros, registro=registro, q=q,
                 clientes=clientes, escolas=escolas, d=d, tipos=TIPOS, lista=lista))
@@ -204,13 +208,128 @@ def criar_app(engine=None):
 
     @app.post("/revisar")
     def revisar(dados: dict):
-        itens, erros, ignorados = imp.revisar(dados)
+        itens, erros, ignorados = imp.revisar(dados, dados.get("tipo")=="ORC_VENDA")
         return {"quantidade": len(itens), "erros": erros, "ignorados": ignorados}
+
+    @app.post("/notas/importar")
+    async def importar_nota(request: Request):
+        resumo = await run_in_threadpool(orc.resumo_xml, await request.body())
+        with engine.begin() as db:
+            return {"id": orc.guardar(db, resumo)}
+
+    @app.get("/notas")
+    def notas():
+        with engine.connect() as db:
+            return [dict(id=id, numero=n["numero"], serie=n["serie"], data=n["data"],
+                         escola=n["escola"], designacao=n["designacao"], total=n["total"])
+                    for id,n in db.execute(select(m.nota_local.c.id, m.nota_local.c.resumo)
+                                           .order_by(m.nota_local.c.id.desc()))]
+
+    @app.get("/notas/{id}")
+    def detalhe(id: int):
+        with engine.connect() as db:
+            n, cliente, escola, avisos = orc.revisar(db,id)
+            def ficha(x):
+                return x["nome"]+" · "+orc.endereco(x) if x else "Sem vínculo"
+            return dict(nota=n, cliente=ficha(cliente), escola=ficha(escola), avisos=avisos)
+
+    @app.post("/notas/{id}/orcamento")
+    def da_nota(id: int, dados: dict):
+        if dados.get("confirmar") is not True:
+            raise ValueError("Confira a nota antes de criar o orçamento")
+        with engine.begin() as db:
+            return {"id": orc.criar_da_nota(db,id)}
 
     @app.post("/novo")
     def novo(dados: dict):
         with engine.begin() as db:
-            return {"id": r.criar(db, dados.get("tipo", "NFE"))}
+            tipo = dados.get("tipo", "NFE")
+            return {"id": r.criar(db, tipo)}
+
+    @app.post("/orcamentos/{id}/revisao")
+    def revisao(id: int, dados: dict):
+        with engine.connect() as db:
+            d = conferir(db,id,dados)
+            snap, _, assinatura = exp.preparar(db,d,dados.get("avulso"))
+            return dict(assinatura=assinatura, nome=snap["nome"], endereco=snap["endereco"],
+                        avulso=snap["avulso"], data=orc.data_criacao(d).strftime("%d/%m/%Y"),
+                        total=real(dinheiro(snap["total"])), avisos=snap["avisos"],
+                        itens=[dict(codigo=x["codigo"], descricao=x["descricao"],
+                                    quantidade=str(x["quantidade"]), preco=real(dinheiro(x["unitario"])),
+                                    subtotal=real(dinheiro(x["total"]))) for x in snap["itens"]])
+
+    @app.post("/orcamentos/{id}/csv")
+    def baixar_csv(id: int, dados: dict):
+        with engine.begin() as db:
+            snap, _, _ = exp.confirmar(db,conferir(db,id,dados),dados)
+            conteudo = exp.documentos.orcamento_csv(snap)
+            r._evento(db,id,"download",None,{},dict(formato="csv",versao=snap["versao"]))
+        return Response(conteudo,media_type="text/csv",headers={
+            "Content-Disposition":f'attachment; filename="{lotes.nome(snap)}.csv"'})
+
+    @app.post("/orcamentos/{id}/exportar")
+    def exportar(id: int, dados: dict):
+        with exp.exclusivo(id):
+            with engine.begin() as db:
+                lote, modelo = lotes.reservar(db,conferir(db,id,dados),dados,["classico"])
+                v = c.consultar(db,m.lote,lote)
+                numero = exp.persistir(db,v["dados"],modelo,v["assinatura"])
+            return exp.converter(engine,numero)
+
+    @app.post("/orcamentos/{id}/lotes")
+    def reservar(id: int, dados: dict):
+        with exp.exclusivo(id), engine.begin() as db:
+            numero, _ = lotes.reservar(db,conferir(db,id,dados),dados,dados.get("modelos"))
+            return {"id":numero}
+
+    @app.post("/lotes/{numero}/gerar/{layout}")
+    def gerar(numero: int, layout: str):
+        return lotes.gerar(engine,numero,layout)
+
+    @app.post("/lotes/{numero}/anexos")
+    async def anexo(numero: int, nome: str, request: Request):
+        def salvar(conteudo):
+            with engine.begin() as db:
+                return lotes.anexar(db,numero,nome,conteudo)
+        return await run_in_threadpool(salvar,await request.body())
+
+    @app.post("/lotes/{numero}/anexos/{id}/baixar")
+    def baixar_original(numero: int, id: int):
+        from urllib.parse import quote
+        with engine.begin() as db:
+            lote = c.consultar(db,m.lote,numero)
+            a = lotes.original(db,numero,id)
+            r._evento(db,lote["orcamento_id"],"download_anexo",None,{},dict(lote=numero,anexo=id))
+        nome = quote(a["nome"])
+        return Response(a["conteudo"],media_type="application/octet-stream",headers={
+            "Content-Disposition":f"attachment; filename*=UTF-8''{nome}"})
+
+    @app.post("/lotes/{numero}/zip")
+    def pacote(numero: int, dados: dict):
+        with engine.begin() as db:
+            nome, conteudo = lotes.pacote(db,numero,dados)
+        return Response(conteudo,media_type="application/zip",headers={
+            "Content-Disposition":f'attachment; filename="{nome}"'})
+
+    @app.post("/versoes/{numero}/converter")
+    def repetir(numero: int):
+        with engine.connect() as db:
+            id = c.consultar(db,m.exportacao,numero)["orcamento_id"]
+        with exp.exclusivo(id):
+            return exp.converter(engine,numero)
+
+    @app.post("/versoes/{numero}/baixar/{formato}")
+    def download(numero: int, formato: str):
+        with engine.begin() as db:
+            registro = c.consultar(db,m.exportacao,numero)
+            conteudo = (exp.documentos.orcamento_csv(registro["dados"]) if formato=="csv"
+                        else exp.ler(registro,formato))
+            r._evento(db,registro["orcamento_id"],"download",None,{},
+                      {"exportacao":numero,"formato":formato})
+        mime = ("text/csv" if formato=="csv" else "application/pdf" if formato=="pdf" else
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        return Response(conteudo,media_type=mime,headers={
+            "Content-Disposition":f'attachment; filename="{lotes.nome(registro["dados"])}-{registro["dados"].get("layout","classico")}-{numero}.{formato}"'})
 
     @app.post("/documento/{id}/{acao}")
     def operar(id: int, acao: str, dados: dict):
@@ -233,6 +352,8 @@ def criar_app(engine=None):
                 else:
                     ajuste.desfazer(db, d)
                 return estado(db, id)
+            if acao == "venda" and dados.get("confirmar") is True:
+                return {"id": orc.converter(db,d)}
             if acao == "duplicar":
                 return {"id": r.duplicar(db, id)}
             if acao == "arquivar" and dados.get("confirmar") is True:
@@ -241,7 +362,7 @@ def criar_app(engine=None):
             if acao == "importar" and d["tipo"] != "ORC_SERVICO":
                 if dados.get("confirmar") is not True or dados.get("modo") not in ("somar", "trocar"):
                     raise ValueError("Confirme a importação")
-                itens, erros, _ = imp.revisar(dados)
+                itens, erros, _ = imp.revisar(dados, d["tipo"]=="ORC_VENDA")
                 if erros:
                     raise ValueError(erros[0])
                 if dados["modo"] == "somar":

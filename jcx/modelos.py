@@ -1,4 +1,4 @@
-from sqlalchemy import (JSON, Boolean, CheckConstraint, Column, DateTime, ForeignKey,
+from sqlalchemy import (JSON, LargeBinary, Boolean, CheckConstraint, Column, DateTime, ForeignKey,
                         Integer, MetaData, String, Table, UniqueConstraint)
 
 metadata = MetaData()
@@ -90,4 +90,51 @@ snapshot = Table(
     Column("documento_id", ForeignKey("documento.id"), primary_key=True),
     Column("instante", DateTime, nullable=False),
     Column("dados", JSON, nullable=False),
+)
+
+nota_local = Table(
+    "nota_local", metadata, identificador(),
+    Column("referencia", String, unique=True, nullable=False),
+    Column("resumo", JSON, nullable=False),
+    Column("importada_em", DateTime, nullable=False),
+)
+
+vinculo = Table(
+    "vinculo", metadata,
+    Column("orcamento_id", ForeignKey("documento.id"), primary_key=True),
+    Column("nota_id", ForeignKey("nota_local.id")),
+    Column("venda_id", ForeignKey("documento.id"), unique=True),
+    CheckConstraint("nota_id IS NOT NULL OR venda_id IS NOT NULL"),
+)
+
+exportacao = Table(
+    "exportacao", metadata, identificador(),
+    Column("orcamento_id", ForeignKey("documento.id"), nullable=False),
+    Column("versao", Integer, nullable=False),
+    Column("assinatura", String, nullable=False),
+    Column("dados", JSON, nullable=False),
+    Column("criada_em", DateTime, nullable=False),
+    Column("pasta", String, nullable=False, unique=True),
+    Column("hash_docx", String, nullable=False),
+    Column("hash_pdf", String),
+    UniqueConstraint("orcamento_id", "assinatura"),
+)
+
+lote = Table(
+    "lote", metadata, identificador(),
+    Column("orcamento_id", ForeignKey("documento.id"), nullable=False),
+    Column("assinatura", String, nullable=False),
+    Column("modelos", String, nullable=False),
+    Column("dados", JSON, nullable=False),
+    Column("criada_em", DateTime, nullable=False),
+    UniqueConstraint("orcamento_id", "assinatura", "modelos"),
+)
+
+anexo = Table(
+    "anexo", metadata, identificador(),
+    Column("lote_id", ForeignKey("lote.id"), nullable=False),
+    *campos("nome sha256", True),
+    Column("fornecedor", String),
+    Column("conteudo", LargeBinary, nullable=False),
+    UniqueConstraint("lote_id", "sha256"),
 )

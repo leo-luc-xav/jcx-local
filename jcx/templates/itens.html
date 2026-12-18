@@ -2,9 +2,9 @@
 <div class="barra"><h2>{{'Serviços' if d.tipo=='ORC_SERVICO' else 'Produtos'}}</h2>
 {% if d.tipo!='ORC_SERVICO' %}<button id="importar">Importar Excel, CSV ou colar</button>{% endif %}</div>
 <div class="tabela"><table id="grade"><thead><tr><th>Descrição</th><th>Quantidade</th><th>Preço unitário</th>
-{% if d.tipo!='ORC_SERVICO' %}<th>NCM</th>{% endif %}<th>Subtotal</th><th>Ordem e ações</th></tr></thead>
+{% if d.tipo!='ORC_SERVICO' %}<th>NCM{{" (opcional)" if orc}}</th>{% endif %}<th>Subtotal</th><th>Ordem e ações</th></tr></thead>
 <tbody id="itens"></tbody></table></div>
 <script type="application/json" id="dados">{{d.itens|tojson}}</script>
 <button id="inserir">＋ Adicionar linha</button>
 </section>
-<footer><div class="barra"><strong id="total"></strong>{% if d.tipo=="NFE" %}<button id="ajustar">Ajustar ao valor total</button>{% endif %}<span id="rodapeStatus">Salvo</span><div id="acoes">{% if d.tipo=="NFE" %}<button id="desfazer">Desfazer ajuste</button> <button class="principal" id="conferir">Conferir e visualizar</button>{% endif %}</div></div></footer>
+<footer><div class="barra"><strong id="total"></strong>{% if d.tipo=="NFE" %}<button id="ajustar">Ajustar ao valor total</button>{% endif %}<span id="rodapeStatus">Salvo</span><div id="acoes">{% if orc %}<button id="historico">Versões ({{orc.versoes|length}})</button> <button class="principal" id="exportar">Revisar e exportar</button>{% endif %}{% if d.tipo=="NFE" %}<button id="desfazer">Desfazer ajuste</button> <button class="principal" id="conferir">Conferir e visualizar</button>{% endif %}</div></div></footer>

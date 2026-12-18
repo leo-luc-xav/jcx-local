@@ -253,7 +253,7 @@ if($("importar")){
     function dados(){
         const mapa={};
         for(const el of all("#mapa select")) mapa[el.name]=el.value===""?null:+el.value;
-        return {linhas:tabela.linhas,mapa,cabecalho:$("titulos").checked,modo:$("modo").value,versao};
+        return {tipo:editor.dataset.tipo,linhas:tabela.linhas,mapa,cabecalho:$("titulos").checked,modo:$("modo").value,versao};
     }
     $("revisar").onclick=async()=>{
         invalidar();const controle=seq;

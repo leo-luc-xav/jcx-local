@@ -1,0 +1,13 @@
+<dialog id="notas">
+<div class="barra"><h2>NF-e de mercadorias</h2><button data-fechar>Fechar</button></div>
+<p>Leitura local, sem consulta de autorização. O acervo mantém os dados da nota importada.</p>
+<label>Abrir XML do computador · até 4 MiB<input type="file" accept=".xml" id="arquivoXML"></label>
+<label>Notas importadas<select id="notaLocal"><option value="">Escolher nota</option></select></label>
+<p role="alert"></p>
+<div id="revisaoNota" hidden>
+<h3>Conferir origem</h3>
+<div id="partes"></div>
+<div class="tabela"><table><thead><tr><th>Código</th><th>Descrição</th><th>Un.</th><th>NCM</th><th>Qtd.</th><th>Preço</th><th>Subtotal</th></tr></thead><tbody id="originais"></tbody></table></div>
+<div id="avisosNota" class="aviso"></div>
+<button id="usarNota" class="principal">Criar orçamento com estes itens</button>
+</div></dialog>

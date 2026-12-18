@@ -32,13 +32,13 @@ def preco(s):
     return dinheiro(centavos(Decimal(s.replace(",", "."))))
 
 
-def normalizar(item, completo=False):
+def normalizar(item, completo=False, orcamento=False):
     if not isinstance(item, dict):
         raise ValueError("Item inválido")
     dados = {}
     for k in ("descricao", "codigo", "unidade", "ncm", "quantidade", "unitario"):
         v = item.get(k)
-        if v in (None, "") and (not completo or k in ("codigo", "unidade")):
+        if v in (None, "") and (not completo or k in ("codigo", "unidade") or (orcamento and k=="ncm")):
             dados[k] = None
             continue
         if v == FORMULA:
@@ -169,15 +169,18 @@ def ler(arquivo, formato, aba=None):
     return dict(abas=abas, linhas=matriz, mapa=mapa, cabecalho=len(mapa) >= 2)
 
 
-def revisar(dados):
+def revisar(dados, orcamento=False):
     if (not isinstance(dados.get("mapa"), dict) or not isinstance(dados.get("linhas"), list)
             or not isinstance(dados.get("cabecalho"), bool)):
         raise ValueError("Confira o mapeamento da planilha")
     mapa = {k: v for k, v in dados["mapa"].items() if v is not None}
-    if (set(mapa) not in (set(CAMPOS), set(CAMPOS)-{"total"}) or
+    obrigatorios = {"descricao","quantidade","unitario"}
+    if not orcamento:
+        obrigatorios.add("ncm")
+    if (not obrigatorios <= set(mapa) <= set(CAMPOS) or
             any(type(v) != int or not 0 <= v < COLUNAS for v in mapa.values()) or
             len(set(mapa.values())) != len(mapa)):
-        raise ValueError("Mapeie descrição, quantidade, preço e NCM em colunas diferentes")
+        raise ValueError("Mapeie em colunas distintas: " + ", ".join(sorted(obrigatorios)))
     matriz = dados["linhas"][1 if dados["cabecalho"] else 0:]
     if not 1 <= len(matriz) <= LINHAS:
         raise ValueError("Selecione de 1 a 1000 linhas")
@@ -196,7 +199,7 @@ def revisar(dados):
             ignorados.append(numero)
             continue
         try:
-            itens.append(normalizar(item, True))
+            itens.append(normalizar(item, True, orcamento))
         except ValueError as exc:
             erros.append(f"Linha {numero} · {exc}")
     if not itens and not erros:

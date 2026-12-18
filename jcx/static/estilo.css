@@ -122,3 +122,22 @@ main{padding-bottom:155px}
 .ficha .salvar{position:sticky;bottom:0;z-index:3;padding:7px 0;box-shadow:0 -5px 8px #ffffffed}
 .rapido .salvar{bottom:-21px;padding-bottom:15px}
 .ficha input,.ficha select{scroll-margin:100px 0}
+.entradas .abas{gap:10px;flex-wrap:wrap}
+.origem details{margin-top:7px}
+.origem summary{cursor:pointer;color:#075e50}
+#notas p,#revisao p{margin:6px 0}
+#notas .aviso,#ressalvas{max-height:135px;overflow:auto}
+#revisao .tabela,#notas .tabela{max-height:31vh}
+#versoes .linha div{white-space:nowrap}
+#versoes [role=status]{color:#075e50}
+#originais td,#linhasOrc td{padding:6px}
+#originais td:nth-last-child(-n+3),#linhasOrc td:nth-last-child(-n+3){white-space:nowrap;text-align:right}
+
+#arquivos fieldset {border:1px solid #bcced6;border-radius:12px;margin:1rem 0;padding:1rem;min-width:0}
+#arquivos legend {font-weight:700;color:#18354a;padding:0 .5rem}
+#arquivos details {padding:1rem 0;overflow-wrap:anywhere}
+#arquivos summary {cursor:pointer;font-weight:600}
+#arquivos .linha {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));align-items:center;gap:.5rem}
+#arquivos [data-falta] {color:#91451b}
+#versoes [role=status],#revisao [role=status] {color:#16685d;font-weight:600}
+#arquivos .barra label {overflow-wrap:anywhere;min-width:0}

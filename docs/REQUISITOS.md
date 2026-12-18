@@ -88,7 +88,7 @@ Cobrir trocas de destinatário, mudanças de preços, ajustes proporcionais, ver
 
 Ao iniciar, oferecer **Criar do zero**, **Escolher nota do sistema**, **Abrir XML do computador** e **Importar Excel ou CSV**. Todas as opções levam à revisão e à exportação em DOCX e PDF.
 
-- **ORC-07 — Regras comerciais.** Cada orçamento corresponde a uma única nota quando houver vínculo. Pode ser preparado antes ou, mais frequentemente, depois da emissão. Permitir orçamento sem nota prévia. Registrar a data real de criação do orçamento e preservar a data da nota separadamente. Validade de 15 dias, sem numeração comercial, assinatura ou condições de pagamento. Os modelos diferem apenas na apresentação visual. A edição manual serve principalmente para corrigir problemas de importação.
+- **ORC-07 — Regras comerciais.** Cada orçamento corresponde a uma única nota quando houver vínculo. Pode ser preparado antes ou, mais frequentemente, depois da emissão. Permitir orçamento sem nota prévia. Registrar a data real de criação do orçamento e preservar a data da nota separadamente. Validade de 15 dias, sem numeração comercial, assinatura ou condições de pagamento. Cada proposta pertence ao respectivo emitente e depende de seus próprios dados comerciais e autorização. A edição manual serve principalmente para corrigir problemas de importação.
 - **ORC-08 — Planilhas.** Importar Excel e CSV no editor de orçamento. Aceitar também colagem de células.
 - **ORC-09 — Converter em venda (02).** Gerar rascunho de NF-e a partir de orçamento de mercadorias, reaproveitar escola, destinatário, produtos, quantidades e valores, conferir campos fiscais e exigir confirmação de emissão. Se já houver nota vinculada, mostrar o vínculo para evitar duplicidade.
 
@@ -115,8 +115,8 @@ O ZIP original, externo a este repositório, contém app.py, requirements.txt, s
 
 ### Modelos e integridade
 
-- Venda: JCX, JULEVI e CET. Marcadores nome, endereco, data e valor. Serviço: JCX, JULEVI e MAD, com descricao adicional. Conferir no documento final a validade de 15 dias.
-- O legado sorteia datas anteriores à nota e aumenta valores em modelos extras. Essas rotinas conflitam com o requisito de data real e modelos equivalentes. Não migrar a retrodatação nem os aumentos automáticos. A troca visual preserva os itens, os preços, a data e a identidade do emitente. Manter propostas recebidas de terceiros como documentos originais separados. Usar o modelo da própria empresa para os primeiros testes.
+- Venda somente com JCX.docx, marcadores nome, endereco, data e valor, validade de 15 dias e preços originais sem multiplicadores.
+- CSV da conferência ou da versão JCX salva com escola ou destinatário, endereço, data, total, código, descrição, unidade, quantidade, preço unitário e subtotal por item. Preservar a ordem e os dados históricos.
 - O ajuste comercial opcional da NF-05 continua separado da escolha de modelo. Cada orçamento tem data própria e mantém referência à nota de origem.
 
 ## Funcionalidades aprovadas
